@@ -28,7 +28,6 @@ import {
   Globe,
   History,
   Layers,
-  Moon,
   Palette,
   Radio,
   RefreshCw,
@@ -36,7 +35,6 @@ import {
   Search,
   Settings,
   Sliders,
-  Sun,
   Wrench,
 } from "lucide-react";
 import {
@@ -59,10 +57,12 @@ import { SettingsPage } from "./pages/SettingsPage";
 import { SyncPage } from "./pages/SyncPage";
 import { ToolsPage } from "./pages/ToolsPage";
 import {
-  applyThemeCssVars,
+  applyCockpitTheme,
   buildMantineTheme,
-  getThemePreset,
-  HORIZON_THEMES,
+  COCKPIT_PRESETS,
+  loadLocalCockpitTheme,
+  saveLocalCockpitTheme,
+  type CockpitThemeConfig,
 } from "./theme/themes";
 import {
   CATEGORY_META,
@@ -137,8 +137,9 @@ export function App() {
     typeof window !== "undefined" &&
     new URLSearchParams(window.location.search).get("overlay") === "1";
 
-  const [themeId, setThemeId] = useState<string>("aegean-azure");
-  const [colorScheme, setColorScheme] = useState<"light" | "dark">("dark");
+  const [cockpitTheme, setCockpitTheme] = useState<CockpitThemeConfig>(() =>
+    loadLocalCockpitTheme()
+  );
   const [uiScale, setUiScale] = useState<number>(100);
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(false);
   const [voiceRate, setVoiceRate] = useState<number>(1.0);
@@ -150,12 +151,11 @@ export function App() {
   const [refreshToken, setRefreshToken] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState<JournalEventRecord | null>(null);
 
-  const preset = useMemo(() => getThemePreset(themeId), [themeId]);
-  const mantineTheme = useMemo(() => buildMantineTheme(preset), [preset]);
+  const mantineTheme = useMemo(() => buildMantineTheme(cockpitTheme), [cockpitTheme]);
 
   useEffect(() => {
-    applyThemeCssVars(preset, colorScheme, uiScale);
-  }, [preset, colorScheme, uiScale]);
+    applyCockpitTheme(cockpitTheme, uiScale);
+  }, [cockpitTheme, uiScale]);
 
   const loadBootstrap = useCallback(async (cmdrId?: number | null) => {
     if (!isTauriRuntime()) return;
@@ -164,9 +164,9 @@ export function App() {
       setBootstrap(data);
       setActiveCommanderId(data.activeCommanderId);
 
-      if (typeof data.settings.themeId === "string") setThemeId(data.settings.themeId);
-      if (data.settings.colorScheme === "light" || data.settings.colorScheme === "dark") {
-        setColorScheme(data.settings.colorScheme);
+      if (data.settings.cockpitTheme && typeof data.settings.cockpitTheme === "object") {
+        const saved = data.settings.cockpitTheme as Partial<CockpitThemeConfig>;
+        setCockpitTheme((prev) => ({ ...prev, ...saved }));
       }
       if (typeof data.settings.uiScale === "number") setUiScale(data.settings.uiScale);
       if (typeof data.settings.voiceEnabled === "boolean") setVoiceEnabled(data.settings.voiceEnabled);
@@ -213,14 +213,10 @@ export function App() {
     };
   }, [activeCommanderId, loadBootstrap]);
 
-  const handleChangeTheme = (id: string) => {
-    setThemeId(id);
-    if (isTauriRuntime()) saveAppSetting("themeId", id).catch(() => {});
-  };
-
-  const handleChangeColorScheme = (scheme: "light" | "dark") => {
-    setColorScheme(scheme);
-    if (isTauriRuntime()) saveAppSetting("colorScheme", scheme).catch(() => {});
+  const handleChangeCockpitTheme = (cfg: CockpitThemeConfig) => {
+    setCockpitTheme(cfg);
+    saveLocalCockpitTheme(cfg);
+    if (isTauriRuntime()) saveAppSetting("cockpitTheme", cfg).catch(() => {});
   };
 
   const speakCallout = useCallback(
@@ -396,22 +392,23 @@ export function App() {
         leftSection: <RefreshCw size={18} />,
         onClick: () => handleRescan(false),
       },
-      {
-        id: "act-scheme",
-        label: `Switch to ${colorScheme === "dark" ? "Light" : "Dark"} Mode`,
-        description: "Toggle light/dark surface palette",
-        leftSection: colorScheme === "dark" ? <Sun size={18} /> : <Moon size={18} />,
-        onClick: () => handleChangeColorScheme(colorScheme === "dark" ? "light" : "dark"),
-      },
-      ...HORIZON_THEMES.map((t) => ({
+      ...COCKPIT_PRESETS.map((t) => ({
         id: `theme-${t.id}`,
-        label: `Theme: ${t.name}`,
+        label: `HUD Theme: ${t.name}`,
         description: t.tagline,
         leftSection: <Palette size={18} />,
-        onClick: () => handleChangeTheme(t.id),
+        onClick: () =>
+          handleChangeCockpitTheme({
+            ...cockpitTheme,
+            presetId: t.id,
+            primaryHex: t.primaryHex,
+            primaryDarkModifier: t.primaryDarkModifier,
+            secondaryHex: t.secondaryHex,
+            secondaryDarkModifier: t.secondaryDarkModifier,
+          }),
       })),
     ],
-    [colorScheme]
+    [cockpitTheme]
   );
 
   const formattedDrawerJson = useMemo(() => {
@@ -432,7 +429,7 @@ export function App() {
   }
 
   return (
-    <MantineProvider theme={mantineTheme} forceColorScheme={colorScheme}>
+    <MantineProvider theme={mantineTheme} forceColorScheme="dark">
       <Notifications position="bottom-right" />
       <Spotlight
         actions={spotlightActions}
@@ -513,16 +510,6 @@ export function App() {
                   onClick={() => handleRescan(false)}
                 >
                   <RefreshCw size={16} />
-                </ActionIcon>
-              </Tooltip>
-
-              <Tooltip label={`Switch to ${colorScheme === "dark" ? "Light" : "Dark"} mode`}>
-                <ActionIcon
-                  variant="subtle"
-                  size="md"
-                  onClick={() => handleChangeColorScheme(colorScheme === "dark" ? "light" : "dark")}
-                >
-                  {colorScheme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
                 </ActionIcon>
               </Tooltip>
             </Group>
@@ -634,8 +621,8 @@ export function App() {
               }}
             >
               <Group justify="space-between" mb={2}>
-                <Text size="xs" fw={600} c="var(--gv-sidebar-text)">
-                  {preset.name}
+                <Text size="xs" fw={700} tt="uppercase" c="var(--color-primary)">
+                  {COCKPIT_PRESETS.find((p) => p.id === cockpitTheme.presetId)?.name ?? "Custom HUD"}
                 </Text>
                 <Badge
                   size="xs"
@@ -729,16 +716,14 @@ export function App() {
           )}
           {section === "settings" && (
             <SettingsPage
-              themeId={themeId}
-              colorScheme={colorScheme}
+              cockpitTheme={cockpitTheme}
               uiScale={uiScale}
               journalDir={bootstrap.journalDir}
               journalDirExists={bootstrap.journalDirExists}
               commanders={bootstrap.commanders}
               activeCommanderId={activeCommander?.id ?? null}
               rescanning={rescanning}
-              onChangeTheme={handleChangeTheme}
-              onChangeColorScheme={handleChangeColorScheme}
+              onChangeCockpitTheme={handleChangeCockpitTheme}
               onChangeUiScale={handleChangeUiScale}
               onChangeJournalDir={handleChangeJournalDir}
               onRescan={handleRescan}

@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- **Cockpit Terminal Theme Engine:** Replaced static themes with a full dynamic RGB cockpit terminal theme engine featuring the **Jura** variable font, live **Primary & Secondary Color Pickers**, **Dark Contrast Modifier sliders (`1–255`)**, 6 cockpit presets (*Elite Classic Orange* `#FA9600`/`#14F5FF` default), toggleable **CRT Scanlines/Vignette** and **Chromatic Text Glow** FX, glowing scrollbars, and live preview controls.
+
 ### Added
 - Initial Phase 1 (MVP) desktop application built with Tauri v2, Rust, SQLite (WAL), React 19, Vite, and Mantine v9.
 - Incremental streaming parser for Elite Dangerous `Journal.*.log` files, real-time `Status.json` telemetry decoder, `NavRoute.json` route parser, and live filesystem watcher (`notify`).

@@ -6,10 +6,10 @@ import {
   Divider,
   Grid,
   Group,
-  SegmentedControl,
   SimpleGrid,
   Slider,
   Stack,
+  Switch,
   Text,
   TextInput,
   Title,
@@ -22,23 +22,26 @@ import {
   Palette,
   RefreshCw,
   RotateCcw,
+  Sparkles,
   User,
 } from "lucide-react";
 import { openExternalUrl, pickJournalDirectory } from "../lib/tauri";
-import { HORIZON_THEMES } from "../theme/themes";
+import {
+  COCKPIT_PRESETS,
+  DEFAULT_COCKPIT_THEME,
+  type CockpitThemeConfig,
+} from "../theme/themes";
 import { formatCredits, type CommanderRecord } from "../types";
 
 interface SettingsPageProps {
-  themeId: string;
-  colorScheme: "light" | "dark";
+  cockpitTheme: CockpitThemeConfig;
   uiScale: number;
   journalDir: string;
   journalDirExists: boolean;
   commanders: CommanderRecord[];
   activeCommanderId: number | null;
   rescanning: boolean;
-  onChangeTheme: (id: string) => void;
-  onChangeColorScheme: (scheme: "light" | "dark") => void;
+  onChangeCockpitTheme: (cfg: CockpitThemeConfig) => void;
   onChangeUiScale: (scale: number) => void;
   onChangeJournalDir: (dir: string) => void;
   onRescan: (fullReset: boolean) => void;
@@ -46,16 +49,14 @@ interface SettingsPageProps {
 }
 
 export function SettingsPage({
-  themeId,
-  colorScheme,
+  cockpitTheme,
   uiScale,
   journalDir,
   journalDirExists,
   commanders,
   activeCommanderId,
   rescanning,
-  onChangeTheme,
-  onChangeColorScheme,
+  onChangeCockpitTheme,
   onChangeUiScale,
   onChangeJournalDir,
   onRescan,
@@ -71,87 +72,260 @@ export function SettingsPage({
   return (
     <Stack gap="lg">
       <div>
-        <Title order={2}>Settings & Theme Studio</Title>
+        <Title order={2}>Settings &amp; Cockpit Theme Engine</Title>
         <Text size="sm" c="dimmed">
-          Clean semantic theming, real UI scaling, and local Elite Dangerous journal configuration
+          Dynamic RGB primary/secondary cockpit terminal theming, contrast modifiers, CRT/hologram FX &amp; journal settings.
         </Text>
       </div>
 
       <Grid gap="lg">
-        {/* Left Column: Theme Studio + Journal Storage */}
+        {/* Left Column: Cockpit Theme Engine + Journal Storage */}
         <Grid.Col span={{ base: 12, lg: 7 }}>
           <Stack gap="lg">
-            {/* Theme Studio Card */}
-            <Card className="gv-card" padding="lg" radius="md">
+            {/* Cockpit Theme Engine Card */}
+            <Card className="gv-card" padding="lg" radius="sm">
               <Group justify="space-between" mb="md" wrap="wrap" gap="sm">
                 <Group gap="xs">
-                  <Palette size={20} />
+                  <Palette size={20} color="var(--color-primary)" />
                   <div>
-                    <Title order={4}>Theme Studio</Title>
+                    <Title order={4}>Cockpit Terminal Theme</Title>
                     <Text size="xs" c="dimmed">
-                      Curated semantic themes — zero WinForms color clutter
+                      Live primary &amp; secondary HUD colors with contrast modifiers
                     </Text>
                   </div>
                 </Group>
-                <SegmentedControl
+                <Button
                   size="xs"
-                  value={colorScheme}
-                  onChange={(v) => onChangeColorScheme(v as "light" | "dark")}
-                  data={[
-                    { label: "Dark", value: "dark" },
-                    { label: "Light", value: "light" },
-                  ]}
-                />
+                  variant="subtle"
+                  leftSection={<RotateCcw size={14} />}
+                  onClick={() => onChangeCockpitTheme(DEFAULT_COCKPIT_THEME)}
+                >
+                  Reset Default
+                </Button>
               </Group>
 
-              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm" mb="lg">
-                {HORIZON_THEMES.map((preset) => {
-                  const active = preset.id === themeId;
+              {/* Primary & Secondary Live Color Pickers + Contrast Sliders */}
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="md" mb="md">
+                {/* Primary Color */}
+                <Box
+                  p="sm"
+                  style={{
+                    border: "1px solid var(--gv-border)",
+                    borderRadius: 4,
+                    background: "rgba(0,0,0,0.35)",
+                  }}
+                >
+                  <Group justify="space-between" mb="xs">
+                    <Text size="xs" fw={700} tt="uppercase" c="var(--color-primary)">
+                      Primary HUD Color
+                    </Text>
+                    <Badge size="xs" variant="outline" className="gv-mono">
+                      {cockpitTheme.primaryHex.toUpperCase()}
+                    </Badge>
+                  </Group>
+
+                  <Group align="center" gap="md" mb="sm">
+                    <input
+                      type="color"
+                      aria-label="Primary HUD Color"
+                      value={cockpitTheme.primaryHex}
+                      style={{
+                        width: 54,
+                        height: 54,
+                        padding: 0,
+                        border: "1px solid var(--color-primary)",
+                        background: "transparent",
+                        cursor: "pointer",
+                      }}
+                      onChange={(e) =>
+                        onChangeCockpitTheme({
+                          ...cockpitTheme,
+                          presetId: "custom",
+                          primaryHex: e.target.value,
+                        })
+                      }
+                    />
+                    <Stack gap={6}>
+                      <span className="gv-preview-btn gv-preview-btn--active">Active</span>
+                      <span className="gv-preview-btn">Default</span>
+                    </Stack>
+                  </Group>
+
+                  <Group justify="space-between" mb={2}>
+                    <Text size="xs" c="dimmed">
+                      Dark Contrast Modifier
+                    </Text>
+                    <Text size="xs" className="gv-mono">
+                      {cockpitTheme.primaryDarkModifier}
+                    </Text>
+                  </Group>
+                  <Slider
+                    min={1}
+                    max={255}
+                    value={cockpitTheme.primaryDarkModifier}
+                    onChange={(v) =>
+                      onChangeCockpitTheme({
+                        ...cockpitTheme,
+                        presetId: "custom",
+                        primaryDarkModifier: v,
+                      })
+                    }
+                  />
+                </Box>
+
+                {/* Secondary Color */}
+                <Box
+                  p="sm"
+                  style={{
+                    border: "1px solid rgba(var(--color-secondary-r), var(--color-secondary-g), var(--color-secondary-b), 0.45)",
+                    borderRadius: 4,
+                    background: "rgba(0,0,0,0.35)",
+                  }}
+                >
+                  <Group justify="space-between" mb="xs">
+                    <Text size="xs" fw={700} tt="uppercase" c="var(--color-secondary)">
+                      Secondary Accent Color
+                    </Text>
+                    <Badge size="xs" variant="outline" color="cyan" className="gv-mono">
+                      {cockpitTheme.secondaryHex.toUpperCase()}
+                    </Badge>
+                  </Group>
+
+                  <Group align="center" gap="md" mb="sm">
+                    <input
+                      type="color"
+                      aria-label="Secondary HUD Color"
+                      value={cockpitTheme.secondaryHex}
+                      style={{
+                        width: 54,
+                        height: 54,
+                        padding: 0,
+                        border: "1px solid var(--color-secondary)",
+                        background: "transparent",
+                        cursor: "pointer",
+                      }}
+                      onChange={(e) =>
+                        onChangeCockpitTheme({
+                          ...cockpitTheme,
+                          presetId: "custom",
+                          secondaryHex: e.target.value,
+                        })
+                      }
+                    />
+                    <Stack gap={6}>
+                      <span className="gv-preview-btn gv-preview-btn--secondary-active">Active</span>
+                      <span className="gv-preview-btn gv-preview-btn--secondary">Default</span>
+                    </Stack>
+                  </Group>
+
+                  <Group justify="space-between" mb={2}>
+                    <Text size="xs" c="dimmed">
+                      Dark Contrast Modifier
+                    </Text>
+                    <Text size="xs" className="gv-mono">
+                      {cockpitTheme.secondaryDarkModifier}
+                    </Text>
+                  </Group>
+                  <Slider
+                    min={1}
+                    max={255}
+                    color="cyan"
+                    value={cockpitTheme.secondaryDarkModifier}
+                    onChange={(v) =>
+                      onChangeCockpitTheme({
+                        ...cockpitTheme,
+                        presetId: "custom",
+                        secondaryDarkModifier: v,
+                      })
+                    }
+                  />
+                </Box>
+              </SimpleGrid>
+
+              {/* Quick Presets */}
+              <Text size="xs" fw={700} tt="uppercase" c="dimmed" mb="xs">
+                Quick Cockpit Presets
+              </Text>
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="xs" mb="md">
+                {COCKPIT_PRESETS.map((preset) => {
+                  const active = cockpitTheme.presetId === preset.id;
                   return (
                     <Box
                       key={preset.id}
-                      p="sm"
-                      onClick={() => onChangeTheme(preset.id)}
+                      p="xs"
+                      onClick={() =>
+                        onChangeCockpitTheme({
+                          ...cockpitTheme,
+                          presetId: preset.id,
+                          primaryHex: preset.primaryHex,
+                          primaryDarkModifier: preset.primaryDarkModifier,
+                          secondaryHex: preset.secondaryHex,
+                          secondaryDarkModifier: preset.secondaryDarkModifier,
+                        })
+                      }
                       style={{
-                        borderRadius: 10,
+                        borderRadius: 4,
                         cursor: "pointer",
                         border: active
-                          ? "2px solid var(--gv-brand)"
+                          ? "1.5px solid var(--color-primary)"
                           : "1px solid var(--gv-border)",
-                        background: active ? "var(--gv-sidebar-active)" : "transparent",
-                        transition: "border-color 140ms ease, background-color 140ms ease",
+                        background: active ? "var(--gv-sidebar-active)" : "rgba(0,0,0,0.25)",
                       }}
                     >
-                      <Group justify="space-between" mb={6}>
-                        <Text fw={600} size="sm">
-                          {preset.name}
-                        </Text>
+                      <Group justify="space-between" mb={4}>
+                        <Group gap={6}>
+                          <Box w={14} h={14} style={{ background: preset.primaryHex, borderRadius: 2 }} />
+                          <Box w={14} h={14} style={{ background: preset.secondaryHex, borderRadius: 2 }} />
+                          <Text fw={700} size="xs" tt="uppercase">
+                            {preset.name}
+                          </Text>
+                        </Group>
                         {active && (
-                          <Badge size="xs" color="brand" leftSection={<Check size={10} />}>
+                          <Badge size="xs" leftSection={<Check size={10} />}>
                             Active
                           </Badge>
                         )}
                       </Group>
-                      <Text size="xs" c="dimmed" mb="xs" lineClamp={2}>
+                      <Text size="xs" c="dimmed" lineClamp={1}>
                         {preset.tagline}
                       </Text>
-                      <Group gap={6}>
-                        {preset.swatches.map((hex, i) => (
-                          <Box
-                            key={`${preset.id}-sw-${i}`}
-                            w={24}
-                            h={12}
-                            style={{
-                              borderRadius: 4,
-                              backgroundColor: hex,
-                              border: "1px solid rgba(255,255,255,0.2)",
-                            }}
-                          />
-                        ))}
-                      </Group>
                     </Box>
                   );
                 })}
+              </SimpleGrid>
+
+              <Divider mb="md" />
+
+              {/* Holographic FX Switches */}
+              <Group gap="xs" mb="xs">
+                <Sparkles size={15} color="var(--color-secondary)" />
+                <Text size="xs" fw={700} tt="uppercase">
+                  Terminal Hologram FX
+                </Text>
+              </Group>
+              <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm" mb="md">
+                <Switch
+                  label="CRT Scanlines & Vignette"
+                  description="Subtle cockpit terminal scanlines and edge vignette"
+                  checked={cockpitTheme.crtScanlines}
+                  onChange={(e) =>
+                    onChangeCockpitTheme({
+                      ...cockpitTheme,
+                      crtScanlines: e.currentTarget.checked,
+                    })
+                  }
+                />
+                <Switch
+                  label="Chromatic Text Glow"
+                  description="Holographic RGB edge refraction on headings"
+                  checked={cockpitTheme.crtTextGlow}
+                  onChange={(e) =>
+                    onChangeCockpitTheme({
+                      ...cockpitTheme,
+                      crtTextGlow: e.currentTarget.checked,
+                    })
+                  }
+                />
               </SimpleGrid>
 
               <Divider mb="md" />
@@ -163,7 +337,7 @@ export function SettingsPage({
                     UI Scale
                   </Text>
                   <Text size="xs" c="dimmed">
-                    Smooth vector scaling for 1080p, 1440p & 4K monitors
+                    Smooth vector scaling for 1080p, 1440p &amp; 4K monitors
                   </Text>
                 </div>
                 <Badge variant="light" color="brand" className="gv-mono">
@@ -187,7 +361,7 @@ export function SettingsPage({
             </Card>
 
             {/* Journal Directory & SQLite Index */}
-            <Card className="gv-card" padding="lg" radius="md">
+            <Card className="gv-card" padding="lg" radius="sm">
               <Group justify="space-between" mb="sm">
                 <Title order={4}>Elite Dangerous Journal Source</Title>
                 <Badge color={journalDirExists ? "green" : "red"} variant="light">
@@ -243,7 +417,7 @@ export function SettingsPage({
         <Grid.Col span={{ base: 12, lg: 5 }}>
           <Stack gap="lg">
             {/* Detected Commanders */}
-            <Card className="gv-card" padding="lg" radius="md">
+            <Card className="gv-card" padding="lg" radius="sm">
               <Group gap="xs" mb="sm">
                 <User size={18} />
                 <Title order={4}>Detected Commanders</Title>
@@ -262,10 +436,10 @@ export function SettingsPage({
                         p="sm"
                         onClick={() => onSelectCommander(cmdr.id)}
                         style={{
-                          borderRadius: 8,
+                          borderRadius: 4,
                           cursor: "pointer",
                           border: isActive
-                            ? "1.5px solid var(--gv-brand)"
+                            ? "1.5px solid var(--color-primary)"
                             : "1px solid var(--gv-border)",
                           background: isActive ? "var(--gv-sidebar-active)" : "transparent",
                         }}
@@ -298,9 +472,9 @@ export function SettingsPage({
             </Card>
 
             {/* About Card */}
-            <Card className="gv-card" padding="lg" radius="md">
+            <Card className="gv-card" padding="lg" radius="sm">
               <Group gap="sm" mb="sm">
-                <img src="/logo-icon.png" alt="gOOvER.dev" width={36} height={36} style={{ borderRadius: 8 }} />
+                <img src="/logo-icon.png" alt="EDHorizon" width={36} height={36} style={{ borderRadius: 4 }} />
                 <div>
                   <Title order={4}>EDHorizon</Title>
                   <Text size="xs" c="dimmed">
@@ -309,15 +483,15 @@ export function SettingsPage({
                 </div>
               </Group>
               <Text size="sm" c="dimmed" mb="md">
-                Modern, clarity-first Elite Dangerous desktop companion powered by Tauri v2, Rust,
-                SQLite (WAL), and Mantine UI.
+                Modern, high-contrast Elite Dangerous cockpit companion powered by Tauri v2, Rust,
+                SQLite (WAL), Three.js, and Jura terminal theming.
               </Text>
               <Group gap="xs" wrap="wrap">
                 <Button
                   size="xs"
                   variant="light"
                   rightSection={<ExternalLink size={13} />}
-                  onClick={() => openExternalUrl("https://github.com/gOOvER")}
+                  onClick={() => openExternalUrl("https://github.com/goover-dev/EDHorizon")}
                 >
                   GitHub
                 </Button>

@@ -1,331 +1,243 @@
 import { createTheme, type MantineColorsTuple, type MantineThemeOverride } from "@mantine/core";
 
-export interface HorizonThemePreset {
+export interface CockpitThemeConfig {
+  presetId: string;
+  primaryHex: string;
+  primaryDarkModifier: number; // 1..255 (default 200)
+  secondaryHex: string;
+  secondaryDarkModifier: number; // 1..255 (default 200)
+  crtScanlines: boolean;
+  crtTextGlow: boolean;
+}
+
+export interface CockpitThemePreset {
   id: string;
   name: string;
   tagline: string;
-  swatches: [string, string, string, string]; // [sidebar, primary, accent, canvas]
-  brandScale: MantineColorsTuple;
-  accentColor: string;
-  radius: "sm" | "md" | "lg";
-  light: {
-    canvas: string;
-    card: string;
-    header: string;
-    sidebar: string;
-    sidebarText: string;
-    sidebarMuted: string;
-    sidebarActiveBg: string;
-    border: string;
-  };
-  dark: {
-    canvas: string;
-    card: string;
-    header: string;
-    sidebar: string;
-    sidebarText: string;
-    sidebarMuted: string;
-    sidebarActiveBg: string;
-    border: string;
-  };
+  primaryHex: string;
+  primaryDarkModifier: number;
+  secondaryHex: string;
+  secondaryDarkModifier: number;
 }
 
-export const HORIZON_THEMES: HorizonThemePreset[] = [
+export const DEFAULT_COCKPIT_THEME: CockpitThemeConfig = {
+  presetId: "classic-amber",
+  primaryHex: "#fa9600", // rgb(250, 150, 0) — Classic Elite / EDData Cockpit Orange
+  primaryDarkModifier: 200,
+  secondaryHex: "#14f5ff", // rgb(20, 245, 255) — Holographic Cyan
+  secondaryDarkModifier: 200,
+  crtScanlines: true,
+  crtTextGlow: true,
+};
+
+export const COCKPIT_PRESETS: CockpitThemePreset[] = [
   {
-    id: "aegean-azure",
-    name: "Aegean Azure",
-    tagline: "goover.dev Master — Sunlit sky mist, deep ocean & warm sun",
-    swatches: ["#082f49", "#0284c7", "#f59e0b", "#edf7ff"],
-    brandScale: [
-      "#e6f6ff", "#cceaff", "#99d4ff", "#61bcff", "#34a7fa",
-      "#1497f0", "#0284c7", "#036fa8", "#045c8c", "#054970",
-    ],
-    accentColor: "yellow",
-    radius: "md",
-    light: {
-      canvas: "#edf7ff",
-      card: "#ffffff",
-      header: "#f7fbff",
-      sidebar: "#082f49",
-      sidebarText: "#f0f9ff",
-      sidebarMuted: "#7eb4d6",
-      sidebarActiveBg: "rgba(56, 189, 248, 0.22)",
-      border: "#cce4f7",
-    },
-    dark: {
-      canvas: "#061926",
-      card: "#0b2538",
-      header: "#081f30",
-      sidebar: "#04111b",
-      sidebarText: "#e8f6ff",
-      sidebarMuted: "#73a6c7",
-      sidebarActiveBg: "rgba(2, 132, 199, 0.28)",
-      border: "#163b57",
-    },
-  },
-  {
-    id: "elite-amber",
-    name: "Elite Amber HUD",
-    tagline: "Crisp cockpit amber on deep space obsidian with high contrast",
-    swatches: ["#140c06", "#f97316", "#38bdf8", "#111013"],
-    brandScale: [
-      "#fff4e6", "#ffe3c2", "#ffc585", "#ffa447", "#ff871a",
-      "#f97316", "#e05d09", "#bd4905", "#993a05", "#7a2e06",
-    ],
-    accentColor: "cyan",
-    radius: "sm",
-    light: {
-      canvas: "#fbf6f0",
-      card: "#ffffff",
-      header: "#fffaf5",
-      sidebar: "#1f1208",
-      sidebarText: "#fff7ed",
-      sidebarMuted: "#c99f7d",
-      sidebarActiveBg: "rgba(249, 115, 22, 0.24)",
-      border: "#eedbc7",
-    },
-    dark: {
-      canvas: "#0e0c0b",
-      card: "#181412",
-      header: "#13100e",
-      sidebar: "#0a0807",
-      sidebarText: "#fff3e6",
-      sidebarMuted: "#b59272",
-      sidebarActiveBg: "rgba(249, 115, 22, 0.26)",
-      border: "#33251a",
-    },
-  },
-  {
-    id: "goover-signature",
-    name: "gOOvER.dev Signature",
-    tagline: "Official gOOvER.dev cyan & warm amber-gold",
-    swatches: ["#08131a", "#0891b2", "#f59e0b", "#ecf9fc"],
-    brandScale: [
-      "#e4faff", "#c5f3fc", "#8ee6f8", "#54d8f3", "#26cbee",
-      "#0dbde6", "#0891b2", "#067896", "#05617a", "#044a5e",
-    ],
-    accentColor: "yellow",
-    radius: "md",
-    light: {
-      canvas: "#ecf9fc",
-      card: "#ffffff",
-      header: "#f7fdff",
-      sidebar: "#08131a",
-      sidebarText: "#f0fbff",
-      sidebarMuted: "#7fa8b8",
-      sidebarActiveBg: "rgba(34, 211, 238, 0.18)",
-      border: "#c8eaf2",
-    },
-    dark: {
-      canvas: "#061017",
-      card: "#0c1b24",
-      header: "#08151d",
-      sidebar: "#040b10",
-      sidebarText: "#e8f8fd",
-      sidebarMuted: "#749bab",
-      sidebarActiveBg: "rgba(245, 158, 11, 0.22)",
-      border: "#163242",
-    },
+    id: "classic-amber",
+    name: "Elite Classic Orange",
+    tagline: "Original cockpit amber-orange (#FA9600) & holographic cyan (#14F5FF)",
+    primaryHex: "#fa9600",
+    primaryDarkModifier: 200,
+    secondaryHex: "#14f5ff",
+    secondaryDarkModifier: 200,
   },
   {
     id: "imperial-cyan",
-    name: "Imperial Cyan",
-    tagline: "Clean Gutamaya ice-cyan & deep navy cockpit styling",
-    swatches: ["#071829", "#06b6d4", "#a78bfa", "#081320"],
-    brandScale: [
-      "#e5fbff", "#c2f4fc", "#85e8f8", "#47dbf4", "#1ecce9",
-      "#06b6d4", "#0897b3", "#0a7b94", "#0b6176", "#0c4b5c",
-    ],
-    accentColor: "violet",
-    radius: "md",
-    light: {
-      canvas: "#edf9fc",
-      card: "#ffffff",
-      header: "#f5fcfe",
-      sidebar: "#071829",
-      sidebarText: "#ecfeff",
-      sidebarMuted: "#79adc4",
-      sidebarActiveBg: "rgba(6, 182, 212, 0.24)",
-      border: "#c7e7f0",
-    },
-    dark: {
-      canvas: "#07111d",
-      card: "#0d1c2e",
-      header: "#091624",
-      sidebar: "#040b14",
-      sidebarText: "#e6faff",
-      sidebarMuted: "#6c9bb5",
-      sidebarActiveBg: "rgba(6, 182, 212, 0.25)",
-      border: "#18334f",
-    },
+    name: "Imperial Ice Cyan",
+    tagline: "Gutamaya holo-cyan (#00D8FF) & warm amber accent (#FFB03B)",
+    primaryHex: "#00d8ff",
+    primaryDarkModifier: 205,
+    secondaryHex: "#ffb03b",
+    secondaryDarkModifier: 200,
   },
   {
-    id: "tactical-night",
-    name: "Tactical Night Vision",
-    tagline: "Low-glare crimson HUD for dark-room cockpit sessions",
-    swatches: ["#140507", "#dc2626", "#f59e0b", "#120608"],
-    brandScale: [
-      "#ffebeb", "#ffd1d1", "#ffa1a1", "#ff6e6e", "#f74545",
-      "#dc2626", "#bd1c1c", "#9c1616", "#7d1212", "#610e0e",
-    ],
-    accentColor: "orange",
-    radius: "sm",
-    light: {
-      canvas: "#fdf2f2",
-      card: "#ffffff",
-      header: "#fff8f8",
-      sidebar: "#1f080b",
-      sidebarText: "#fef2f2",
-      sidebarMuted: "#c98b90",
-      sidebarActiveBg: "rgba(220, 38, 38, 0.24)",
-      border: "#f2d0d3",
-    },
-    dark: {
-      canvas: "#0f0507",
-      card: "#1a0a0d",
-      header: "#14070a",
-      sidebar: "#0a0304",
-      sidebarText: "#ffe8ea",
-      sidebarMuted: "#b5747b",
-      sidebarActiveBg: "rgba(220, 38, 38, 0.28)",
-      border: "#38161b",
-    },
+    id: "federal-cobalt",
+    name: "Federal Tactical Blue",
+    tagline: "Deep electric blue (#3B9EFF) & crisp cyan telemetry (#22F5FF)",
+    primaryHex: "#3b9eff",
+    primaryDarkModifier: 200,
+    secondaryHex: "#22f5ff",
+    secondaryDarkModifier: 200,
   },
   {
-    id: "nordic-forest",
-    name: "Nordic Forest",
-    tagline: "Deep pine sidebar, emerald & calm explorer tones",
-    swatches: ["#0d2820", "#0d9468", "#ca8a04", "#eff7f3"],
-    brandScale: [
-      "#e7faf3", "#ccf2e4", "#9be3c8", "#65d3ab", "#3ac592",
-      "#1eb881", "#0d9468", "#097f58", "#066c4a", "#03573b",
-    ],
-    accentColor: "yellow",
-    radius: "md",
-    light: {
-      canvas: "#eff7f3",
-      card: "#ffffff",
-      header: "#f8fcfa",
-      sidebar: "#0d2820",
-      sidebarText: "#ecfdf5",
-      sidebarMuted: "#86b8a6",
-      sidebarActiveBg: "rgba(52, 211, 153, 0.2)",
-      border: "#cde5d9",
-    },
-    dark: {
-      canvas: "#081713",
-      card: "#0f241d",
-      header: "#0c1e18",
-      sidebar: "#05110d",
-      sidebarText: "#e6faf1",
-      sidebarMuted: "#74a895",
-      sidebarActiveBg: "rgba(16, 185, 129, 0.24)",
-      border: "#1d3d32",
-    },
+    id: "alliance-emerald",
+    name: "Alliance Phosphor",
+    tagline: "Terminal emerald green (#00E676) & ice cyan (#18FFFF)",
+    primaryHex: "#00e676",
+    primaryDarkModifier: 205,
+    secondaryHex: "#18ffff",
+    secondaryDarkModifier: 200,
   },
   {
-    id: "holo-bridge",
-    name: "Holo Bridge Console",
-    tagline: "Deep void obsidian, gunmetal panels & electric cerulean telemetry",
-    swatches: ["#060910", "#00a2ff", "#ffb03b", "#111824"],
-    brandScale: [
-      "#e6f7ff", "#bae7ff", "#8cd6ff", "#5cc4ff", "#2eb3ff",
-      "#00a2ff", "#0084d4", "#0069ab", "#004f82", "#00375c",
-    ],
-    accentColor: "orange",
-    radius: "sm",
-    light: {
-      canvas: "#eef4fa",
-      card: "#ffffff",
-      header: "#f6f9fc",
-      sidebar: "#0b111c",
-      sidebarText: "#e6f2ff",
-      sidebarMuted: "#7d93ad",
-      sidebarActiveBg: "rgba(0, 162, 255, 0.22)",
-      border: "#cbd9e8",
-    },
-    dark: {
-      canvas: "#070b12",
-      card: "#111824",
-      header: "#0b101a",
-      sidebar: "#05080e",
-      sidebarText: "#d8e9fa",
-      sidebarMuted: "#6e859d",
-      sidebarActiveBg: "rgba(0, 162, 255, 0.24)",
-      border: "#223045",
-    },
+    id: "tactical-crimson",
+    name: "Crimson Combat HUD",
+    tagline: "Low-glare tactical red (#FF3B3B) & amber target highlight (#FFB300)",
+    primaryHex: "#ff3b3b",
+    primaryDarkModifier: 210,
+    secondaryHex: "#ffb300",
+    secondaryDarkModifier: 200,
   },
   {
-    id: "orbital-telemetry",
-    name: "Orbital Telemetry",
-    tagline: "Deep-space phosphor green & dark titanium exploration deck",
-    swatches: ["#070d0b", "#00d97e", "#38bdf8", "#0d1714"],
-    brandScale: [
-      "#e5fff4", "#bffce2", "#8af7c9", "#52f0ae", "#24e696",
-      "#00d97e", "#00b568", "#009153", "#006e3e", "#004d2b",
-    ],
-    accentColor: "cyan",
-    radius: "sm",
-    light: {
-      canvas: "#edf8f3",
-      card: "#ffffff",
-      header: "#f5fcf9",
-      sidebar: "#091712",
-      sidebarText: "#e6fff4",
-      sidebarMuted: "#73a892",
-      sidebarActiveBg: "rgba(0, 217, 126, 0.22)",
-      border: "#c5e6d7",
-    },
-    dark: {
-      canvas: "#060c0a",
-      card: "#0e1915",
-      header: "#0a1310",
-      sidebar: "#040807",
-      sidebarText: "#daf7eb",
-      sidebarMuted: "#638f7d",
-      sidebarActiveBg: "rgba(0, 217, 126, 0.24)",
-      border: "#1d382d",
-    },
+    id: "deep-violet",
+    name: "Deep Space Violet",
+    tagline: "Exploration violet (#B366FF) & electric aqua (#14F5FF)",
+    primaryHex: "#b366ff",
+    primaryDarkModifier: 205,
+    secondaryHex: "#14f5ff",
+    secondaryDarkModifier: 200,
   },
 ];
 
-export function getThemePreset(id: string): HorizonThemePreset {
-  return HORIZON_THEMES.find((t) => t.id === id) ?? HORIZON_THEMES[0];
+export function hexToRgb(hex: string): { r: number; g: number; b: number } {
+  const clean = hex.replace("#", "").trim();
+  const full = clean.length === 3
+    ? clean.split("").map((c) => c + c).join("")
+    : clean.padEnd(6, "0").slice(0, 6);
+  const num = Number.parseInt(full, 16);
+  if (Number.isNaN(num)) return { r: 250, g: 150, b: 0 };
+  return {
+    r: (num >> 16) & 255,
+    g: (num >> 8) & 255,
+    b: num & 255,
+  };
 }
 
-export function buildMantineTheme(preset: HorizonThemePreset): MantineThemeOverride {
+function clampByte(n: number): number {
+  return Math.max(0, Math.min(255, Math.round(n)));
+}
+
+function rgbToHex(r: number, g: number, b: number): string {
+  const toH = (v: number) => clampByte(v).toString(16).padStart(2, "0");
+  return `#${toH(r)}${toH(g)}${toH(b)}`;
+}
+
+function buildScaleFromHex(hex: string): MantineColorsTuple {
+  const { r, g, b } = hexToRgb(hex);
+  const mix = (factor: number, target: number) =>
+    rgbToHex(
+      r + (target - r) * factor,
+      g + (target - g) * factor,
+      b + (target - b) * factor
+    );
+  return [
+    mix(0.86, 255),
+    mix(0.70, 255),
+    mix(0.52, 255),
+    mix(0.32, 255),
+    mix(0.14, 255),
+    rgbToHex(r, g, b),
+    mix(0.14, 0),
+    mix(0.30, 0),
+    mix(0.46, 0),
+    mix(0.62, 0),
+  ];
+}
+
+export function buildMantineTheme(cfg: CockpitThemeConfig): MantineThemeOverride {
   return createTheme({
     primaryColor: "brand",
-    primaryShade: { light: 6, dark: 5 },
+    primaryShade: { light: 5, dark: 5 },
     colors: {
-      brand: preset.brandScale,
+      brand: buildScaleFromHex(cfg.primaryHex),
+      accent: buildScaleFromHex(cfg.secondaryHex),
     },
-    defaultRadius: preset.radius,
-    fontFamily: "'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif",
+    defaultRadius: "xs",
+    fontFamily: "'Jura', -apple-system, BlinkMacSystemFont, sans-serif",
     fontFamilyMonospace: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
     headings: {
-      fontFamily: "'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif",
-      fontWeight: "600",
+      fontFamily: "'Jura', -apple-system, BlinkMacSystemFont, sans-serif",
+      fontWeight: "700",
     },
   });
 }
 
-export function applyThemeCssVars(
-  preset: HorizonThemePreset,
-  colorScheme: "light" | "dark",
-  uiScalePercent: number
-): void {
-  const tokens = colorScheme === "dark" ? preset.dark : preset.light;
+export function applyCockpitTheme(cfg: CockpitThemeConfig, uiScalePercent: number): void {
+  const p = hexToRgb(cfg.primaryHex);
+  const s = hexToRgb(cfg.secondaryHex);
+  const pMod = Math.max(1, Math.min(255, Math.round(cfg.primaryDarkModifier)));
+  const sMod = Math.max(1, Math.min(255, Math.round(cfg.secondaryDarkModifier)));
+
+  const pDarkR = clampByte(p.r - pMod);
+  const pDarkG = clampByte(p.g - pMod);
+  const pDarkB = clampByte(p.b - pMod);
+
+  const sDarkR = clampByte(s.r - sMod);
+  const sDarkG = clampByte(s.g - sMod);
+  const sDarkB = clampByte(s.b - sMod);
+
   const root = document.documentElement;
-  root.style.setProperty("--gv-canvas", tokens.canvas);
-  root.style.setProperty("--gv-card", tokens.card);
-  root.style.setProperty("--gv-header", tokens.header);
-  root.style.setProperty("--gv-sidebar", tokens.sidebar);
-  root.style.setProperty("--gv-sidebar-text", tokens.sidebarText);
-  root.style.setProperty("--gv-sidebar-muted", tokens.sidebarMuted);
-  root.style.setProperty("--gv-sidebar-active", tokens.sidebarActiveBg);
-  root.style.setProperty("--gv-border", tokens.border);
-  root.style.setProperty("--gv-brand", preset.brandScale[5]);
+  root.style.setProperty("--color-primary-r", String(p.r));
+  root.style.setProperty("--color-primary-g", String(p.g));
+  root.style.setProperty("--color-primary-b", String(p.b));
+  root.style.setProperty("--color-primary-dark-modifier", String(pMod));
+  root.style.setProperty("--color-primary-dark-r", String(pDarkR));
+  root.style.setProperty("--color-primary-dark-g", String(pDarkG));
+  root.style.setProperty("--color-primary-dark-b", String(pDarkB));
+
+  root.style.setProperty("--color-secondary-r", String(s.r));
+  root.style.setProperty("--color-secondary-g", String(s.g));
+  root.style.setProperty("--color-secondary-b", String(s.b));
+  root.style.setProperty("--color-secondary-dark-modifier", String(sMod));
+  root.style.setProperty("--color-secondary-dark-r", String(sDarkR));
+  root.style.setProperty("--color-secondary-dark-g", String(sDarkG));
+  root.style.setProperty("--color-secondary-dark-b", String(sDarkB));
+
+  root.style.setProperty("--color-primary", `rgb(${p.r}, ${p.g}, ${p.b})`);
+  root.style.setProperty("--color-primary-dark", `rgb(${pDarkR}, ${pDarkG}, ${pDarkB})`);
+  root.style.setProperty("--color-secondary", `rgb(${s.r}, ${s.g}, ${s.b})`);
+  root.style.setProperty("--color-secondary-dark", `rgb(${sDarkR}, ${sDarkG}, ${sDarkB})`);
+
+  // Map semantic shell tokens onto the live cockpit palette
+  root.style.setProperty("--gv-canvas", `rgb(${clampByte(pDarkR * 0.28)}, ${clampByte(pDarkG * 0.28)}, ${clampByte(pDarkB * 0.28)})`);
+  root.style.setProperty("--gv-card", `rgba(${pDarkR}, ${pDarkG}, ${pDarkB}, 0.52)`);
+  root.style.setProperty("--gv-header", `rgba(${clampByte(pDarkR * 0.5)}, ${clampByte(pDarkG * 0.5)}, ${clampByte(pDarkB * 0.5)}, 0.92)`);
+  root.style.setProperty("--gv-sidebar", `rgba(${clampByte(pDarkR * 0.42)}, ${clampByte(pDarkG * 0.42)}, ${clampByte(pDarkB * 0.42)}, 0.96)`);
+  root.style.setProperty("--gv-sidebar-text", `rgb(${p.r}, ${p.g}, ${p.b})`);
+  root.style.setProperty("--gv-sidebar-muted", `rgba(${p.r}, ${p.g}, ${p.b}, 0.62)`);
+  root.style.setProperty("--gv-sidebar-active", `rgba(${p.r}, ${p.g}, ${p.b}, 0.18)`);
+  root.style.setProperty("--gv-border", `rgba(${p.r}, ${p.g}, ${p.b}, 0.36)`);
+  root.style.setProperty("--gv-brand", `rgb(${p.r}, ${p.g}, ${p.b})`);
+
+  root.setAttribute("data-fx-crt", cfg.crtScanlines ? "true" : "false");
+  root.setAttribute("data-fx-crt-text", cfg.crtTextGlow ? "true" : "false");
+
   const scale = Math.max(85, Math.min(130, uiScalePercent)) / 100;
   root.style.fontSize = `${16 * scale}px`;
+}
+
+export function loadLocalCockpitTheme(): CockpitThemeConfig {
+  if (typeof window === "undefined") return DEFAULT_COCKPIT_THEME;
+  try {
+    const raw = window.localStorage.getItem("edhorizon-cockpit-theme");
+    if (!raw) return DEFAULT_COCKPIT_THEME;
+    const parsed = JSON.parse(raw) as Partial<CockpitThemeConfig>;
+    return {
+      presetId: typeof parsed.presetId === "string" ? parsed.presetId : DEFAULT_COCKPIT_THEME.presetId,
+      primaryHex: typeof parsed.primaryHex === "string" ? parsed.primaryHex : DEFAULT_COCKPIT_THEME.primaryHex,
+      primaryDarkModifier:
+        typeof parsed.primaryDarkModifier === "number"
+          ? parsed.primaryDarkModifier
+          : DEFAULT_COCKPIT_THEME.primaryDarkModifier,
+      secondaryHex:
+        typeof parsed.secondaryHex === "string" ? parsed.secondaryHex : DEFAULT_COCKPIT_THEME.secondaryHex,
+      secondaryDarkModifier:
+        typeof parsed.secondaryDarkModifier === "number"
+          ? parsed.secondaryDarkModifier
+          : DEFAULT_COCKPIT_THEME.secondaryDarkModifier,
+      crtScanlines:
+        typeof parsed.crtScanlines === "boolean" ? parsed.crtScanlines : DEFAULT_COCKPIT_THEME.crtScanlines,
+      crtTextGlow:
+        typeof parsed.crtTextGlow === "boolean" ? parsed.crtTextGlow : DEFAULT_COCKPIT_THEME.crtTextGlow,
+    };
+  } catch {
+    return DEFAULT_COCKPIT_THEME;
+  }
+}
+
+export function saveLocalCockpitTheme(cfg: CockpitThemeConfig): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem("edhorizon-cockpit-theme", JSON.stringify(cfg));
+  } catch {
+    // ignore storage errors
+  }
 }
