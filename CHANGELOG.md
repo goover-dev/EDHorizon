@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
+- **Inara API Development Header (`sync.rs`):** Set `isBeingDeveloped: true` in Inara API v1 requests while `EDHorizon` awaits official Inara application whitelisting.
 - **Persistent Active Commander Selection:** Persisted `activeCommanderId` in SQLite `app_settings` across restarts and prioritized named commanders with credits over placeholder `Unknown CMDR` rows.
 - **Sync Provider Credentials Auto-Save & EDData Provider Card (`SyncPage.tsx`, `sync.rs`, `intel.rs`):** Added dedicated **EDData (`api.eddata.app/v2`)** provider card with live `/v2/health` test, `/v2/news/galnet` & `/v2/trade/loops` endpoints, per-card **Save** buttons for EDSM, Inara & EDData, automatic saving of typed API keys before **Test** / **Sync**, and immediate Windows Credential Manager read-back verification.
 

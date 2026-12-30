@@ -644,7 +644,7 @@ pub fn test_inara_connection(commander_name: &str, frontier_id: &str) -> SyncAct
         "header": {
             "appName": SOFTWARE_NAME,
             "appVersion": SOFTWARE_VERSION,
-            "isBeingDeveloped": false,
+            "isBeingDeveloped": true,
             "APIkey": api_key,
             "commanderName": cmdr,
             "commanderFrontierID": frontier_id.trim(),
@@ -754,7 +754,7 @@ pub fn sync_inara_commander_state(
         "header": {
             "appName": SOFTWARE_NAME,
             "appVersion": SOFTWARE_VERSION,
-            "isBeingDeveloped": false,
+            "isBeingDeveloped": true,
             "APIkey": api_key,
             "commanderName": cmdr,
             "commanderFrontierID": frontier_id.trim(),
