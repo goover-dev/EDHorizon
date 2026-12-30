@@ -3,21 +3,25 @@ mod crafting;
 mod db;
 mod exploration;
 mod galaxy;
+mod intel;
 mod journal;
 mod operations;
 mod sync;
 mod tools;
 
 use commands::{
-    add_bookmark_cmd, add_captains_log_cmd, clear_sync_logs_cmd, convert_screenshot_cmd,
-    delete_bookmark_cmd, delete_captains_log_cmd, delete_expedition_cmd, delete_shopping_item,
-    export_commander_data_cmd, get_bootstrap_state, get_crafting_overview, get_elite_bindings_cmd,
-    get_exploration_overview, get_fleet_overview, get_galaxy_overview, get_operations_overview,
-    get_sync_overview, get_web_companion_status_cmd, load_sync_config, lookup_edsm_system_cmd,
-    open_external_url, open_url_in_default_browser, plan_spansh_route_cmd, query_journal_events,
-    rescan_journals, save_app_setting, save_expedition_cmd, save_sync_config,
-    set_hud_click_through_cmd, set_journal_dir, start_web_companion_cmd, stop_web_companion_cmd,
-    sync_inara_now, test_sync_provider, toggle_hud_overlay_cmd, upsert_shopping_item, AppState,
+    add_bookmark_cmd, add_captains_log_cmd, check_updates_cmd, clear_sync_logs_cmd,
+    convert_screenshot_cmd, delete_bookmark_cmd, delete_captains_log_cmd, delete_expedition_cmd,
+    delete_shopping_item, export_commander_data_cmd, get_bgs_overview_cmd, get_bootstrap_state,
+    get_crafting_overview, get_discord_rpc_status_cmd, get_eddata_news_cmd,
+    get_eddata_trade_loops_cmd, get_elite_bindings_cmd, get_exploration_overview,
+    get_fleet_overview, get_galaxy_overview, get_operations_overview, get_sync_overview,
+    get_web_companion_status_cmd, load_sync_config, lookup_edsm_system_cmd, open_external_url,
+    open_url_in_default_browser, plan_spansh_route_cmd, query_journal_events, rescan_journals,
+    save_app_setting, save_expedition_cmd, save_sync_config, scout_active_route_cmd,
+    set_discord_rpc_cmd, set_hud_click_through_cmd, set_journal_dir, start_web_companion_cmd,
+    stop_web_companion_cmd, sync_inara_now, test_sync_provider, toggle_hud_overlay_cmd,
+    upsert_shopping_item, AppState,
 };
 use db::Database;
 use journal::{
@@ -66,6 +70,7 @@ pub fn run() {
             db: db_arc,
             journal_dir: dir_arc,
             web_companion: tools::WebCompanionState::default(),
+            discord_rpc: intel::DiscordRpcState::default(),
         })
         .invoke_handler(tauri::generate_handler![
             get_bootstrap_state,
@@ -74,6 +79,13 @@ pub fn run() {
             get_operations_overview,
             get_galaxy_overview,
             get_crafting_overview,
+            scout_active_route_cmd,
+            get_bgs_overview_cmd,
+            get_eddata_news_cmd,
+            get_eddata_trade_loops_cmd,
+            check_updates_cmd,
+            get_discord_rpc_status_cmd,
+            set_discord_rpc_cmd,
             toggle_hud_overlay_cmd,
             set_hud_click_through_cmd,
             get_elite_bindings_cmd,

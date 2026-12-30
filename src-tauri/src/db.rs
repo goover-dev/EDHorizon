@@ -1,5 +1,6 @@
 use crate::crafting::{self, CraftingOverview, MiningBatch};
 use crate::galaxy::{self, GalaxyOverview, VisitedSystemUpsert};
+use crate::intel::{self, BgsBatch, BgsOverview};
 use crate::operations::{self, OperationsOverview, OpsBatch};
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -546,10 +547,12 @@ impl Database {
         )?;
         operations::migrate(&self.conn)?;
         galaxy::migrate(&self.conn)?;
-        crafting::migrate(&self.conn)
+        crafting::migrate(&self.conn)?;
+        intel::migrate(&self.conn)
     }
 
     pub fn reset_journals(&mut self) -> rusqlite::Result<()> {
+        intel::reset_tables(&self.conn)?;
         crafting::reset_tables(&self.conn)?;
         galaxy::reset_visited_systems(&self.conn)?;
         operations::reset_tables(&self.conn)?;
@@ -604,6 +607,7 @@ impl Database {
         ops: &OpsBatch,
         visited_systems: &[VisitedSystemUpsert],
         mining: &MiningBatch,
+        bgs: &BgsBatch,
     ) -> rusqlite::Result<usize> {
         let tx = self.conn.transaction()?;
 
@@ -968,9 +972,18 @@ impl Database {
         operations::save_ops_batch(&tx, &mut fid_to_id, ops)?;
         galaxy::save_visited_systems(&tx, &mut fid_to_id, visited_systems)?;
         crafting::save_mining_batch(&tx, &mut fid_to_id, mining)?;
+        intel::save_bgs_batch(&tx, &mut fid_to_id, bgs)?;
 
         tx.commit()?;
         Ok(inserted)
+    }
+
+    pub fn get_bgs_overview(
+        &self,
+        commander_id: Option<i64>,
+        tick_date: Option<&str>,
+    ) -> rusqlite::Result<BgsOverview> {
+        intel::get_bgs_overview(&self.conn, commander_id, tick_date)
     }
 
     pub fn get_crafting_overview(
@@ -1751,6 +1764,7 @@ mod tests {
                 &OpsBatch::default(),
                 &[],
                 &MiningBatch::default(),
+                &BgsBatch::default(),
             )
             .unwrap();
         assert_eq!(count, 1);

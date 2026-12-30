@@ -10,6 +10,11 @@ use crate::galaxy::{
     add_bookmark, add_captains_log, convert_bmp_to_png, default_screenshot_dir, delete_bookmark,
     delete_captains_log, delete_expedition, save_expedition, GalaxyOverview,
 };
+use crate::intel::{
+    check_github_updates, fetch_eddata_galnet_news, fetch_eddata_trade_loops,
+    get_discord_rpc_status, scout_route_hops, set_discord_rpc, BgsOverview, DiscordRpcState,
+    DiscordRpcStatus, GalnetArticle, RouteScoutHop, TradeLoopItem, UpdateCheckResult,
+};
 use crate::operations::OperationsOverview;
 use crate::sync::{
     lookup_edsm_system, now_iso, plan_spansh_neutron_route, set_provider_secret,
@@ -31,6 +36,7 @@ pub struct AppState {
     pub db: Arc<Mutex<Database>>,
     pub journal_dir: Arc<Mutex<PathBuf>>,
     pub web_companion: WebCompanionState,
+    pub discord_rpc: DiscordRpcState,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -192,6 +198,74 @@ pub fn start_web_companion_cmd(
 #[tauri::command]
 pub fn stop_web_companion_cmd(state: State<'_, AppState>) -> WebCompanionStatus {
     stop_web_companion(&state.web_companion)
+}
+
+#[tauri::command]
+pub fn scout_active_route_cmd(state: State<'_, AppState>) -> Result<Vec<RouteScoutHop>, String> {
+    let dir = state.journal_dir.lock().map_err(|e| e.to_string())?.clone();
+    let route = read_nav_route(&dir);
+    let pairs: Vec<(String, String)> = route
+        .hops
+        .into_iter()
+        .map(|h| (h.star_system, h.star_class))
+        .collect();
+    scout_route_hops(&pairs)
+}
+
+#[tauri::command]
+pub fn get_bgs_overview_cmd(
+    state: State<'_, AppState>,
+    commander_id: Option<i64>,
+    tick_date: Option<String>,
+) -> Result<BgsOverview, String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    db.get_bgs_overview(commander_id, tick_date.as_deref())
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn get_eddata_news_cmd() -> Result<Vec<GalnetArticle>, String> {
+    fetch_eddata_galnet_news()
+}
+
+#[tauri::command]
+pub fn get_eddata_trade_loops_cmd(
+    from_system: Option<String>,
+) -> Result<Vec<TradeLoopItem>, String> {
+    fetch_eddata_trade_loops(from_system.as_deref())
+}
+
+#[tauri::command]
+pub fn check_updates_cmd() -> Result<UpdateCheckResult, String> {
+    check_github_updates()
+}
+
+#[tauri::command]
+pub fn get_discord_rpc_status_cmd(state: State<'_, AppState>) -> DiscordRpcStatus {
+    get_discord_rpc_status(&state.discord_rpc)
+}
+
+#[tauri::command]
+pub fn set_discord_rpc_cmd(
+    state: State<'_, AppState>,
+    enabled: bool,
+    commander_id: Option<i64>,
+) -> Result<DiscordRpcStatus, String> {
+    let (details, state_line) = {
+        let db = state.db.lock().map_err(|e| e.to_string())?;
+        let cmdrs = db.list_commanders().unwrap_or_default();
+        let active = commander_id
+            .and_then(|id| cmdrs.iter().find(|c| c.id == id).cloned())
+            .or_else(|| cmdrs.into_iter().next());
+        match active {
+            Some(c) => (
+                format!("CMDR {} • {}", c.name, if c.ship_type.is_empty() { "In Space" } else { &c.ship_type }),
+                format!("System: {}", if c.last_system.is_empty() { "Unknown" } else { &c.last_system }),
+            ),
+            None => ("EDHorizon".to_string(), "Standby".to_string()),
+        }
+    };
+    Ok(set_discord_rpc(&state.discord_rpc, enabled, &details, &state_line))
 }
 
 #[tauri::command]

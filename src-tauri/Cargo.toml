@@ -28,6 +28,7 @@ sha2 = "0.10"
 hex = "0.4"
 url = "2"
 image = { version = "0.25", default-features = false, features = ["bmp", "png"] }
+discord-rich-presence = "0.2"
 
 [target.'cfg(target_os = "windows")'.dependencies]
 keyring = { version = "3", features = ["windows-native"] }

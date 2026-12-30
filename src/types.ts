@@ -590,6 +590,64 @@ export interface WebCompanionStatus {
   url: string;
 }
 
+export interface RouteScoutHop {
+  index: number;
+  starSystem: string;
+  starClass: string;
+  scoopable: boolean;
+  knownOnEdsm: boolean;
+  allegiance: string;
+  population: number;
+  note: string;
+}
+
+export interface BgsTallyRow {
+  starSystem: string;
+  faction: string;
+  missions: number;
+  bounties: number;
+  combatBonds: number;
+  tradeProfit: number;
+  cartographics: number;
+  colonisationTons: number;
+}
+
+export interface BgsOverview {
+  tickDate: string;
+  lastGalaxyTick: string;
+  rows: BgsTallyRow[];
+  discordReport: string;
+}
+
+export interface GalnetArticle {
+  title: string;
+  date: string;
+  summary: string;
+}
+
+export interface TradeLoopItem {
+  commodity: string;
+  buySystem: string;
+  buyStation: string;
+  sellSystem: string;
+  sellStation: string;
+  profitPerTon: number;
+  distanceLy: number;
+}
+
+export interface UpdateCheckResult {
+  currentVersion: string;
+  latestVersion: string;
+  updateAvailable: boolean;
+  releaseUrl: string;
+}
+
+export interface DiscordRpcStatus {
+  enabled: boolean;
+  connected: boolean;
+  lastStatus: string;
+}
+
 export type NavSection =
   | "cockpit"
   | "history"
@@ -598,6 +656,7 @@ export type NavSection =
   | "fleet"
   | "crafting"
   | "operations"
+  | "intel"
   | "integrations"
   | "tools"
   | "settings";

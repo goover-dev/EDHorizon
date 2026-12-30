@@ -2,23 +2,29 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
+  BgsOverview,
   BindingsOverview,
   BootstrapState,
   CraftingOverview,
+  DiscordRpcStatus,
   EdsmSystemInfo,
   EventQuery,
   EventQueryResult,
   ExplorationOverview,
   FleetOverview,
   GalaxyOverview,
+  GalnetArticle,
   LiveStatus,
   NavRouteData,
   OperationsOverview,
+  RouteScoutHop,
   SpanshRouteResult,
   SyncActionResult,
   SyncConfigView,
   SyncOverview,
   SyncReport,
+  TradeLoopItem,
+  UpdateCheckResult,
   WebCompanionStatus,
 } from "../types";
 
@@ -109,6 +115,48 @@ export async function startWebCompanion(bindLan: boolean): Promise<WebCompanionS
 
 export async function stopWebCompanion(): Promise<WebCompanionStatus> {
   return invoke<WebCompanionStatus>("stop_web_companion_cmd");
+}
+
+export async function scoutActiveRoute(): Promise<RouteScoutHop[]> {
+  return invoke<RouteScoutHop[]>("scout_active_route_cmd");
+}
+
+export async function getBgsOverview(
+  commanderId?: number | null,
+  tickDate?: string | null
+): Promise<BgsOverview> {
+  return invoke<BgsOverview>("get_bgs_overview_cmd", {
+    commanderId: commanderId ?? null,
+    tickDate: tickDate ?? null,
+  });
+}
+
+export async function getEddataNews(): Promise<GalnetArticle[]> {
+  return invoke<GalnetArticle[]>("get_eddata_news_cmd");
+}
+
+export async function getEddataTradeLoops(fromSystem?: string | null): Promise<TradeLoopItem[]> {
+  return invoke<TradeLoopItem[]>("get_eddata_trade_loops_cmd", {
+    fromSystem: fromSystem ?? null,
+  });
+}
+
+export async function checkUpdates(): Promise<UpdateCheckResult> {
+  return invoke<UpdateCheckResult>("check_updates_cmd");
+}
+
+export async function getDiscordRpcStatus(): Promise<DiscordRpcStatus> {
+  return invoke<DiscordRpcStatus>("get_discord_rpc_status_cmd");
+}
+
+export async function setDiscordRpc(
+  enabled: boolean,
+  commanderId?: number | null
+): Promise<DiscordRpcStatus> {
+  return invoke<DiscordRpcStatus>("set_discord_rpc_cmd", {
+    enabled,
+    commanderId: commanderId ?? null,
+  });
 }
 
 export async function addBookmark(params: {

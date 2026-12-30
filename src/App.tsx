@@ -34,6 +34,7 @@ import {
   History,
   Layers,
   Palette,
+  Radar,
   Radio,
   RefreshCw,
   Rocket,
@@ -57,6 +58,7 @@ import { ExplorationPage } from "./pages/ExplorationPage";
 import { FleetPage } from "./pages/FleetPage";
 import { GalaxyPage } from "./pages/GalaxyPage";
 import { HistoryPage } from "./pages/HistoryPage";
+import { IntelPage } from "./pages/IntelPage";
 import { OperationsPage } from "./pages/OperationsPage";
 import { SettingsPage } from "./pages/SettingsPage";
 import { SyncPage } from "./pages/SyncPage";
@@ -150,6 +152,7 @@ export function App() {
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(false);
   const [voiceRate, setVoiceRate] = useState<number>(1.0);
   const [voiceVolume, setVoiceVolume] = useState<number>(0.85);
+  const [autoCopyNextHop, setAutoCopyNextHop] = useState<boolean>(false);
   const [section, setSection] = useState<NavSection>("cockpit");
   const [bootstrap, setBootstrap] = useState<BootstrapState>(EMPTY_BOOTSTRAP);
   const [activeCommanderId, setActiveCommanderId] = useState<number | null>(null);
@@ -191,6 +194,9 @@ export function App() {
       if (typeof data.settings.voiceEnabled === "boolean") setVoiceEnabled(data.settings.voiceEnabled);
       if (typeof data.settings.voiceRate === "number") setVoiceRate(data.settings.voiceRate);
       if (typeof data.settings.voiceVolume === "number") setVoiceVolume(data.settings.voiceVolume);
+      if (typeof data.settings.autoCopyNextHop === "boolean") {
+        setAutoCopyNextHop(data.settings.autoCopyNextHop);
+      }
     } catch (err) {
       notifications.show({
         color: "red",
@@ -212,6 +218,10 @@ export function App() {
       },
       onRoute: (route) => {
         setBootstrap((prev) => ({ ...prev, navRoute: route }));
+        if (autoCopyNextHop && route.hops.length > 1 && navigator.clipboard) {
+          const nextSys = route.hops[1].starSystem;
+          navigator.clipboard.writeText(nextSys).catch(() => {});
+        }
       },
       onJournal: (added) => {
         setRefreshToken((t) => t + 1);
@@ -274,6 +284,11 @@ export function App() {
   const handleChangeVoiceVolume = (v: number) => {
     setVoiceVolume(v);
     if (isTauriRuntime()) saveAppSetting("voiceVolume", v).catch(() => {});
+  };
+
+  const handleChangeAutoCopyNextHop = (v: boolean) => {
+    setAutoCopyNextHop(v);
+    if (isTauriRuntime()) saveAppSetting("autoCopyNextHop", v).catch(() => {});
   };
 
   const handleRescan = async (fullReset = false) => {
@@ -384,6 +399,13 @@ export function App() {
         onClick: () => setSection("operations"),
       },
       {
+        id: "nav-intel",
+        label: "Intel, Route Scout, BGS & EDData",
+        description: "Unexplored route scout, BGS tick tally, surface bio spacing, GalNet & Discord RPC",
+        leftSection: <Radar size={18} />,
+        onClick: () => setSection("intel"),
+      },
+      {
         id: "nav-integrations",
         label: "Sync & Community APIs",
         description: "EDDN live upload, EDSM system lookup, Inara sync & Spansh neutron router",
@@ -488,7 +510,9 @@ export function App() {
                             ? "Market & Crafting"
                             : section === "operations"
                               ? "Operations"
-                              : section === "integrations"
+                              : section === "intel"
+                                ? "Intel & BGS"
+                                : section === "integrations"
                                 ? "Accounts & Sync"
                                 : section === "tools"
                                   ? "HUD & Tools"
@@ -641,6 +665,14 @@ export function App() {
                   <Briefcase size={16} />
                   <span>Operations</span>
                 </button>
+                <button
+                  className="gv-nav-btn"
+                  data-active={section === "intel"}
+                  onClick={() => setSection("intel")}
+                >
+                  <Radar size={16} />
+                  <span>Intel &amp; BGS</span>
+                </button>
 
                 <div className="gv-nav-section-label">System</div>
                 <button
@@ -757,6 +789,15 @@ export function App() {
               rescanning={rescanning}
             />
           )}
+          {section === "intel" && (
+            <IntelPage
+              commander={activeCommander}
+              liveStatus={bootstrap.liveStatus}
+              refreshToken={refreshToken}
+              autoCopyNextHop={autoCopyNextHop}
+              onChangeAutoCopyNextHop={handleChangeAutoCopyNextHop}
+            />
+          )}
           {section === "integrations" && (
             <SyncPage commander={activeCommander} refreshToken={refreshToken} />
           )}
@@ -858,6 +899,18 @@ export function App() {
                 color="green"
                 checked={voiceEnabled}
                 onChange={(e) => handleChangeVoiceEnabled(e.currentTarget.checked)}
+              />
+            </Group>
+
+            <Group justify="space-between" wrap="nowrap">
+              <div>
+                <Text size="sm" fw={600} c="#f3f4f6">Copy next system after each jump</Text>
+                <Text size="xs" c="dimmed">Paste straight into the Galaxy Map with Ctrl+V</Text>
+              </div>
+              <Switch
+                color="green"
+                checked={autoCopyNextHop}
+                onChange={(e) => handleChangeAutoCopyNextHop(e.currentTarget.checked)}
               />
             </Group>
 
