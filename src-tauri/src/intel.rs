@@ -12,8 +12,8 @@ use url::Url;
 const SOFTWARE_USER_AGENT: &str = concat!("EDHorizon/", env!("CARGO_PKG_VERSION"));
 const EDSM_SYSTEMS_URL: &str = "https://www.edsm.net/api-v1/systems";
 const ELITEBGS_TICKS_URL: &str = "https://elitebgs.app/api/ebgs/v5/ticks";
-const EDDATA_NEWS_URL: &str = "https://api.eddata.app/api/news";
-const EDDATA_TRADES_URL: &str = "https://api.eddata.app/api/trade-loops";
+const EDDATA_NEWS_URL: &str = "https://api.eddata.app/v2/news/galnet";
+const EDDATA_TRADES_URL: &str = "https://api.eddata.app/v2/trade/loops";
 const GITHUB_LATEST_RELEASE_URL: &str =
     "https://api.github.com/repos/goover-dev/EDHorizon/releases/latest";
 const DEFAULT_DISCORD_APP_ID: &str = "1323456789012345678";
@@ -586,7 +586,7 @@ pub fn fetch_eddata_trade_loops(from_system: Option<&str>) -> Result<Vec<TradeLo
     let client = build_client()?;
     let mut url = Url::parse(EDDATA_TRADES_URL).map_err(|e| e.to_string())?;
     if let Some(sys) = from_system.map(str::trim).filter(|s| !s.is_empty()) {
-        url.query_pairs_mut().append_pair("system", sys);
+        url.query_pairs_mut().append_pair("systemName", sys);
     }
     let v: Value = client
         .get(url)
@@ -607,42 +607,45 @@ pub fn fetch_eddata_trade_loops(from_system: Option<&str>) -> Result<Vec<TradeLo
         .take(30)
         .map(|t| TradeLoopItem {
             commodity: t
-                .get("commodity")
-                .or_else(|| t.get("commodityName"))
+                .pointer("/leg1/commodityName")
+                .or_else(|| t.pointer("/leg1/commodity"))
+                .or_else(|| t.get("commodity"))
                 .and_then(Value::as_str)
                 .unwrap_or("Commodity")
                 .to_string(),
             buy_system: t
-                .get("buySystem")
-                .or_else(|| t.pointer("/buy/system"))
+                .pointer("/leg1/from/systemName")
+                .or_else(|| t.get("buySystem"))
                 .and_then(Value::as_str)
                 .unwrap_or("—")
                 .to_string(),
             buy_station: t
-                .get("buyStation")
-                .or_else(|| t.pointer("/buy/station"))
+                .pointer("/leg1/from/stationName")
+                .or_else(|| t.get("buyStation"))
                 .and_then(Value::as_str)
                 .unwrap_or("—")
                 .to_string(),
             sell_system: t
-                .get("sellSystem")
-                .or_else(|| t.pointer("/sell/system"))
+                .pointer("/leg1/to/systemName")
+                .or_else(|| t.get("sellSystem"))
                 .and_then(Value::as_str)
                 .unwrap_or("—")
                 .to_string(),
             sell_station: t
-                .get("sellStation")
-                .or_else(|| t.pointer("/sell/station"))
+                .pointer("/leg1/to/stationName")
+                .or_else(|| t.get("sellStation"))
                 .and_then(Value::as_str)
                 .unwrap_or("—")
                 .to_string(),
             profit_per_ton: t
-                .get("profitPerTon")
+                .get("totalProfitPerTon")
+                .or_else(|| t.get("profitPerTon"))
                 .or_else(|| t.get("profit"))
                 .and_then(Value::as_i64)
                 .unwrap_or(0),
             distance_ly: t
-                .get("distanceLy")
+                .get("hopDistance")
+                .or_else(|| t.get("distanceLy"))
                 .or_else(|| t.get("distance"))
                 .and_then(Value::as_f64)
                 .unwrap_or(0.0),

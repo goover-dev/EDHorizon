@@ -236,19 +236,21 @@ export async function getSyncOverview(providerFilter?: string | null): Promise<S
 }
 
 export async function saveSyncConfig(params: {
-  config: Omit<SyncConfigView, "hasEdsmApiKey" | "hasInaraApiKey">;
+  config: Omit<SyncConfigView, "hasEdsmApiKey" | "hasInaraApiKey" | "hasEddataApiKey">;
   edsmApiKey?: string | null;
   inaraApiKey?: string | null;
+  eddataApiKey?: string | null;
 }): Promise<SyncConfigView> {
   return invoke<SyncConfigView>("save_sync_config", {
     config: params.config,
     edsmApiKey: params.edsmApiKey ?? null,
     inaraApiKey: params.inaraApiKey ?? null,
+    eddataApiKey: params.eddataApiKey ?? null,
   });
 }
 
 export async function testSyncProvider(
-  provider: "eddn" | "edsm" | "inara",
+  provider: "eddn" | "edsm" | "inara" | "eddata",
   commanderId?: number | null
 ): Promise<SyncActionResult> {
   return invoke<SyncActionResult>("test_sync_provider", {

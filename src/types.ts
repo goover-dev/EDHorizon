@@ -250,6 +250,8 @@ export interface SyncConfigView {
   inaraFrontierId: string;
   hasInaraApiKey: boolean;
   spanshEnabled: boolean;
+  eddataEnabled: boolean;
+  hasEddataApiKey: boolean;
 }
 
 export interface SyncLogRecord {

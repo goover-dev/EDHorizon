@@ -8,7 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- **Sync Provider Credentials Auto-Save (`SyncPage.tsx` & `sync.rs`):** Added per-card **Save** buttons for EDSM & Inara, automatic saving of typed API keys and commander fields before **Test Key** / **Sync Commander Now**, and immediate Windows Credential Manager read-back verification.
+- **Sync Provider Credentials Auto-Save & EDData Provider Card (`SyncPage.tsx`, `sync.rs`, `intel.rs`):** Added dedicated **EDData (`api.eddata.app/v2`)** provider card with live `/v2/health` test, `/v2/news/galnet` & `/v2/trade/loops` endpoints, per-card **Save** buttons for EDSM, Inara & EDData, automatic saving of typed API keys before **Test** / **Sync**, and immediate Windows Credential Manager read-back verification.
+
+### Fixed
+- **Sync Provider Credentials Auto-Save & EDData Provider Card (`SyncPage.tsx`, `sync.rs`, `intel.rs`):** Added dedicated **EDData (`api.eddata.app/v2`)** provider card with live `/v2/health` test, `/v2/news/galnet` & `/v2/trade/loops` endpoints, per-card **Save** buttons for EDSM, Inara & EDData, automatic saving of typed API keys before **Test** / **Sync**, and immediate Windows Credential Manager read-back verification.
 
 ### Changed
 - **Clean Obsidian Carbon UI & 3×2 Bento Dashboard:** Upgraded default surface aesthetic to razor-sharp matte carbon charcoal (`#0D0E11` canvas, `#16181D` cards, `#111317` sidebar) with Elite Amber (`#F59E0B`) accents, minimal top status bar (live Credits & Online/Offline pills), CMDR sidebar footer, 3×2 Bento Dashboard (Commander, Ship, Location with Sol distance, Totals, Route, Recent Activity), and First-Run Welcome Onboarding Modal — while keeping the full Retro Cockpit Terminal RGB/Contrast/CRT mode toggleable in Settings.

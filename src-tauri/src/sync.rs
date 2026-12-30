@@ -11,6 +11,7 @@ use url::Url;
 const KEYRING_SERVICE: &str = "EDHorizon";
 const KEY_EDSM_API: &str = "edsm_api_key";
 const KEY_INARA_API: &str = "inara_api_key";
+const KEY_EDDATA_API: &str = "eddata_api_key";
 
 const SOFTWARE_NAME: &str = "EDHorizon";
 const SOFTWARE_VERSION: &str = env!("CARGO_PKG_VERSION");
@@ -23,6 +24,7 @@ const EDSM_STATIONS_URL: &str = "https://www.edsm.net/api-system-v1/stations";
 const INARA_API_URL: &str = "https://inara.cz/inapi/v1/";
 const SPANSH_ROUTE_URL: &str = "https://spansh.co.uk/api/route";
 const SPANSH_RESULTS_BASE: &str = "https://spansh.co.uk/api/results/";
+const EDDATA_HEALTH_URL: &str = "https://api.eddata.app/v2/health";
 
 const EDDN_STRIP_KEYS: &[&str] = &[
     "ActiveFine",
@@ -63,6 +65,8 @@ pub struct SyncConfig {
     pub inara_frontier_id: String,
     #[serde(default = "default_true")]
     pub spansh_enabled: bool,
+    #[serde(default = "default_true")]
+    pub eddata_enabled: bool,
 }
 
 fn default_true() -> bool {
@@ -81,6 +85,7 @@ impl Default for SyncConfig {
             inara_commander_name: String::new(),
             inara_frontier_id: String::new(),
             spansh_enabled: true,
+            eddata_enabled: true,
         }
     }
 }
@@ -99,6 +104,8 @@ pub struct SyncConfigView {
     pub inara_frontier_id: String,
     pub has_inara_api_key: bool,
     pub spansh_enabled: bool,
+    pub eddata_enabled: bool,
+    pub has_eddata_api_key: bool,
 }
 
 impl SyncConfig {
@@ -115,6 +122,8 @@ impl SyncConfig {
             inara_frontier_id: self.inara_frontier_id.clone(),
             has_inara_api_key: has_secret(KEY_INARA_API),
             spansh_enabled: self.spansh_enabled,
+            eddata_enabled: self.eddata_enabled,
+            has_eddata_api_key: has_secret(KEY_EDDATA_API),
         }
     }
 }
@@ -178,6 +187,7 @@ pub fn set_provider_secret(provider: &str, secret: &str) -> Result<(), String> {
     let key = match provider {
         "edsm" => KEY_EDSM_API,
         "inara" => KEY_INARA_API,
+        "eddata" => KEY_EDDATA_API,
         _ => return Err("Unsupported secret provider".to_string()),
     };
     let entry = Entry::new(KEYRING_SERVICE, key).map_err(|e| e.to_string())?;
@@ -202,6 +212,7 @@ pub fn get_provider_secret(provider: &str) -> Option<String> {
     let key = match provider {
         "edsm" => KEY_EDSM_API,
         "inara" => KEY_INARA_API,
+        "eddata" => KEY_EDDATA_API,
         _ => return None,
     };
     Entry::new(KEYRING_SERVICE, key)
@@ -323,6 +334,40 @@ pub fn send_eddn_payload(payload: &Value) -> Result<String, String> {
             status.as_u16(),
             body.chars().take(180).collect::<String>()
         ))
+    }
+}
+
+pub fn test_eddata_connection() -> SyncActionResult {
+    let result = (|| -> Result<String, String> {
+        let client = build_http_client()?;
+        let mut req = client.get(EDDATA_HEALTH_URL);
+        if let Some(tok) = get_provider_secret("eddata") {
+            req = req.bearer_auth(tok);
+        }
+        let resp = req
+            .send()
+            .map_err(|e| format!("EDData API request failed: {e}"))?;
+        let status = resp.status();
+        if status.is_success() {
+            Ok(format!("Connected to api.eddata.app/v2/health (HTTP {})", status.as_u16()))
+        } else {
+            Err(format!("EDData API returned HTTP {}", status.as_u16()))
+        }
+    })();
+
+    match result {
+        Ok(message) => SyncActionResult {
+            ok: true,
+            provider: "eddata".to_string(),
+            message,
+            timestamp: now_iso(),
+        },
+        Err(message) => SyncActionResult {
+            ok: false,
+            provider: "eddata".to_string(),
+            message,
+            timestamp: now_iso(),
+        },
     }
 }
 

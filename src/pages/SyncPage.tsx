@@ -76,6 +76,8 @@ const DEFAULT_CONFIG: SyncConfigView = {
   inaraFrontierId: "",
   hasInaraApiKey: false,
   spanshEnabled: true,
+  eddataEnabled: true,
+  hasEddataApiKey: false,
 };
 
 const PROVIDER_COLORS: Record<string, string> = {
@@ -83,6 +85,7 @@ const PROVIDER_COLORS: Record<string, string> = {
   edsm: "blue",
   inara: "orange",
   spansh: "violet",
+  eddata: "cyan",
 };
 
 export function SyncPage({ commander, refreshToken }: SyncPageProps) {
@@ -93,6 +96,7 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
   // Transient secret inputs (never prefilled from backend)
   const [edsmKeyInput, setEdsmKeyInput] = useState("");
   const [inaraKeyInput, setInaraKeyInput] = useState("");
+  const [eddataKeyInput, setEddataKeyInput] = useState("");
   const [saving, setSaving] = useState(false);
   const [testingProvider, setTestingProvider] = useState<string | null>(null);
   const [syncingInara, setSyncingInara] = useState(false);
@@ -144,6 +148,7 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
   const handleSave = async (opts?: {
     clearEdsmKey?: boolean;
     clearInaraKey?: boolean;
+    clearEddataKey?: boolean;
     overrideConfig?: SyncConfigView;
     silent?: boolean;
   }): Promise<boolean> => {
@@ -162,13 +167,16 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
           inaraCommanderName: cfg.inaraCommanderName.trim(),
           inaraFrontierId: cfg.inaraFrontierId.trim(),
           spanshEnabled: cfg.spanshEnabled,
+          eddataEnabled: cfg.eddataEnabled,
         },
         edsmApiKey: opts?.clearEdsmKey ? "" : edsmKeyInput.trim() ? edsmKeyInput.trim() : null,
         inaraApiKey: opts?.clearInaraKey ? "" : inaraKeyInput.trim() ? inaraKeyInput.trim() : null,
+        eddataApiKey: opts?.clearEddataKey ? "" : eddataKeyInput.trim() ? eddataKeyInput.trim() : null,
       });
       setConfig(updated);
       setEdsmKeyInput("");
       setInaraKeyInput("");
+      setEddataKeyInput("");
       if (!opts?.silent) {
         notifications.show({
           color: "green",
@@ -189,7 +197,7 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
     }
   };
 
-  const handleTest = async (provider: "eddn" | "edsm" | "inara") => {
+  const handleTest = async (provider: "eddn" | "edsm" | "inara" | "eddata") => {
     if (!isTauriRuntime()) return;
     setTestingProvider(provider);
     try {
@@ -325,6 +333,7 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
     config.edsmEnabled,
     config.inaraEnabled,
     config.spanshEnabled,
+    config.eddataEnabled,
   ].filter(Boolean).length;
 
   return (
@@ -334,7 +343,7 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
           <Group gap="xs">
             <Title order={2}>Sync &amp; Community APIs</Title>
             <Badge variant="light" color="brand">
-              {activeProviderCount}/4 Active
+              {activeProviderCount}/5 Active
             </Badge>
           </Group>
           <Text size="sm" c="dimmed">
@@ -727,6 +736,96 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
                   </Text>
                 </Stack>
               </Card>
+
+              {/* EDDATA CARD */}
+              <Card className="gv-card" padding="lg" radius="md">
+                <Stack gap="md" justify="space-between" h="100%">
+                  <Stack gap="sm">
+                    <Group justify="space-between" align="flex-start">
+                      <div>
+                        <Group gap="xs">
+                          <Title order={4}>EDData</Title>
+                          <Badge color={config.eddataEnabled ? "cyan" : "gray"} variant="light">
+                            {config.eddataEnabled ? "Connected (api.eddata.app)" : "Disabled"}
+                          </Badge>
+                          {config.hasEddataApiKey && (
+                            <Badge color="green" variant="outline" leftSection={<KeyRound size={11} />}>
+                              Token Stored
+                            </Badge>
+                          )}
+                        </Group>
+                        <Text size="xs" c="dimmed">
+                          Live EDData v2 API — Trade Loops, GalNet News, Markets &amp; System Intelligence.
+                        </Text>
+                      </div>
+                      <Tooltip label="Open EDData.app">
+                        <ActionIcon
+                          variant="subtle"
+                          onClick={() => openExternalUrl("https://eddata.app")}
+                        >
+                          <ExternalLink size={15} />
+                        </ActionIcon>
+                      </Tooltip>
+                    </Group>
+
+                    <Switch
+                      label="Enable EDData API v2 integration"
+                      checked={config.eddataEnabled}
+                      onChange={(e) =>
+                        setConfig((c) => ({ ...c, eddataEnabled: e.currentTarget.checked }))
+                      }
+                    />
+
+                    <PasswordInput
+                      label="EDData API Token (optional)"
+                      placeholder={
+                        config.hasEddataApiKey
+                          ? "•••••••••••••••• (stored in OS Vault — enter new token to replace)"
+                          : "Optional bearer token (public v2 endpoints work without a key)"
+                      }
+                      autoComplete="new-password"
+                      value={eddataKeyInput}
+                      onChange={(e) => setEddataKeyInput(e.currentTarget.value)}
+                    />
+                  </Stack>
+
+                  <Group justify="space-between" pt="xs">
+                    {config.hasEddataApiKey ? (
+                      <Button
+                        size="xs"
+                        variant="subtle"
+                        color="red"
+                        onClick={() => handleSave({ clearEddataKey: true })}
+                      >
+                        Remove Token
+                      </Button>
+                    ) : (
+                      <div />
+                    )}
+                    <Group gap="xs">
+                      <Button
+                        size="xs"
+                        variant="default"
+                        leftSection={<Save size={13} />}
+                        loading={saving}
+                        onClick={() => handleSave()}
+                      >
+                        Save
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color="cyan"
+                        leftSection={<Radio size={14} />}
+                        loading={testingProvider === "eddata"}
+                        onClick={() => handleTest("eddata")}
+                      >
+                        Test EDData API
+                      </Button>
+                    </Group>
+                  </Group>
+                </Stack>
+              </Card>
             </SimpleGrid>
           </Stack>
         </Tabs.Panel>
@@ -1006,6 +1105,9 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
                   </Chip>
                   <Chip value="spansh" size="xs" color="violet">
                     Spansh
+                  </Chip>
+                  <Chip value="eddata" size="xs" color="cyan">
+                    EDData
                   </Chip>
                 </Group>
               </Chip.Group>

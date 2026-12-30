@@ -18,8 +18,9 @@ use crate::intel::{
 use crate::operations::OperationsOverview;
 use crate::sync::{
     lookup_edsm_system, now_iso, plan_spansh_neutron_route, set_provider_secret,
-    sync_inara_commander_state, test_eddn_connection, test_edsm_connection, test_inara_connection,
-    EdsmSystemInfo, SpanshRouteResult, SyncActionResult, SyncConfig, SyncConfigView,
+    sync_inara_commander_state, test_eddata_connection, test_eddn_connection, test_edsm_connection,
+    test_inara_connection, EdsmSystemInfo, SpanshRouteResult, SyncActionResult, SyncConfig,
+    SyncConfigView,
 };
 use crate::tools::{
     export_commander_data, get_web_companion_status, parse_elite_bindings, set_hud_click_through,
@@ -448,12 +449,16 @@ pub fn save_sync_config(
     config: SyncConfig,
     edsm_api_key: Option<String>,
     inara_api_key: Option<String>,
+    eddata_api_key: Option<String>,
 ) -> Result<SyncConfigView, String> {
     if let Some(key) = edsm_api_key {
         set_provider_secret("edsm", &key)?;
     }
     if let Some(key) = inara_api_key {
         set_provider_secret("inara", &key)?;
+    }
+    if let Some(key) = eddata_api_key {
+        set_provider_secret("eddata", &key)?;
     }
 
     let db = state.db.lock().map_err(|e| e.to_string())?;
@@ -515,6 +520,7 @@ pub fn test_sync_provider(
             };
             test_inara_connection(&name, &fid)
         }
+        "eddata" => test_eddata_connection(),
         _ => return Err("Unsupported sync provider".to_string()),
     };
 
