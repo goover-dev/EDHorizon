@@ -1012,7 +1012,8 @@ impl Database {
                     last_system, last_station, last_body, star_pos_x, star_pos_y, star_pos_z,
                     rank_combat, rank_trade, rank_explore, rank_exobiologist, rank_mercenary, updated_at
              FROM commanders
-             ORDER BY updated_at DESC, id DESC",
+             ORDER BY CASE WHEN name != 'Unknown CMDR' AND credits > 0 THEN 0 WHEN name != 'Unknown CMDR' THEN 1 ELSE 2 END,
+                      updated_at DESC, id DESC",
         )?;
 
         let rows = stmt.query_map([], |row| {

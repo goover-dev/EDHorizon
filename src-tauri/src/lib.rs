@@ -8,6 +8,7 @@ mod journal;
 mod operations;
 mod sync;
 mod tools;
+mod tts;
 
 use commands::{
     add_bookmark_cmd, add_captains_log_cmd, check_updates_cmd, clear_sync_logs_cmd,
@@ -16,12 +17,13 @@ use commands::{
     get_crafting_overview, get_discord_rpc_status_cmd, get_eddata_news_cmd,
     get_eddata_trade_loops_cmd, get_elite_bindings_cmd, get_exploration_overview,
     get_fleet_overview, get_galaxy_overview, get_operations_overview, get_sync_overview,
-    get_web_companion_status_cmd, load_sync_config, lookup_edsm_system_cmd, open_external_url,
-    open_url_in_default_browser, plan_spansh_route_cmd, query_journal_events, rescan_journals,
-    save_app_setting, save_expedition_cmd, save_sync_config, scout_active_route_cmd,
-    set_discord_rpc_cmd, set_hud_click_through_cmd, set_journal_dir, start_web_companion_cmd,
-    stop_web_companion_cmd, sync_inara_now, test_sync_provider, toggle_hud_overlay_cmd,
-    upsert_shopping_item, AppState,
+    get_web_companion_status_cmd, has_gemini_key_cmd, load_sync_config, lookup_edsm_system_cmd,
+    open_external_url, open_url_in_default_browser, plan_spansh_route_cmd, query_journal_events,
+    rescan_journals, save_app_setting, save_expedition_cmd, save_sync_config,
+    scout_active_route_cmd, set_discord_rpc_cmd, set_gemini_key_cmd, set_hud_click_through_cmd,
+    set_journal_dir, start_web_companion_cmd, stop_web_companion_cmd, sync_inara_now,
+    synthesize_gemini_tts_cmd, test_sync_provider, toggle_hud_overlay_cmd, upsert_shopping_item,
+    AppState,
 };
 use db::Database;
 use journal::{
@@ -86,6 +88,9 @@ pub fn run() {
             check_updates_cmd,
             get_discord_rpc_status_cmd,
             set_discord_rpc_cmd,
+            has_gemini_key_cmd,
+            set_gemini_key_cmd,
+            synthesize_gemini_tts_cmd,
             toggle_hud_overlay_cmd,
             set_hud_click_through_cmd,
             get_elite_bindings_cmd,

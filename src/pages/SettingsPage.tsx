@@ -1,4 +1,6 @@
+import { useEffect, useMemo, useState } from "react";
 import {
+  Alert,
   Badge,
   Box,
   Button,
@@ -6,27 +8,40 @@ import {
   Divider,
   Grid,
   Group,
+  PasswordInput,
   SegmentedControl,
+  Select,
   SimpleGrid,
   Slider,
   Stack,
   Switch,
+  Tabs,
   Text,
   TextInput,
   Title,
 } from "@mantine/core";
+import { notifications } from "@mantine/notifications";
 import {
   Check,
   ExternalLink,
   FolderOpen,
   Heart,
+  KeyRound,
   Palette,
   RefreshCw,
   RotateCcw,
+  Save,
   Sparkles,
   User,
+  Volume2,
 } from "lucide-react";
-import { openExternalUrl, pickJournalDirectory } from "../lib/tauri";
+import {
+  hasGeminiKey,
+  isTauriRuntime,
+  openExternalUrl,
+  pickJournalDirectory,
+  setGeminiKey,
+} from "../lib/tauri";
 import {
   COCKPIT_PRESETS,
   DEFAULT_COCKPIT_THEME,
@@ -42,11 +57,26 @@ interface SettingsPageProps {
   commanders: CommanderRecord[];
   activeCommanderId: number | null;
   rescanning: boolean;
+  voiceEnabled: boolean;
+  voiceProvider: "edge-natural" | "gemini";
+  edgeVoiceName: string;
+  geminiVoice: string;
+  geminiModel: string;
+  voiceRate: number;
+  voiceVolume: number;
   onChangeCockpitTheme: (cfg: CockpitThemeConfig) => void;
   onChangeUiScale: (scale: number) => void;
   onChangeJournalDir: (dir: string) => void;
   onRescan: (fullReset: boolean) => void;
   onSelectCommander: (id: number) => void;
+  onChangeVoiceEnabled: (v: boolean) => void;
+  onChangeVoiceProvider: (v: "edge-natural" | "gemini") => void;
+  onChangeEdgeVoiceName: (v: string) => void;
+  onChangeGeminiVoice: (v: string) => void;
+  onChangeGeminiModel: (v: string) => void;
+  onChangeVoiceRate: (v: number) => void;
+  onChangeVoiceVolume: (v: number) => void;
+  onSpeakTest: (text: string) => void;
 }
 
 export function SettingsPage({
@@ -57,12 +87,77 @@ export function SettingsPage({
   commanders,
   activeCommanderId,
   rescanning,
+  voiceEnabled,
+  voiceProvider,
+  edgeVoiceName,
+  geminiVoice,
+  geminiModel,
+  voiceRate,
+  voiceVolume,
   onChangeCockpitTheme,
   onChangeUiScale,
   onChangeJournalDir,
   onRescan,
   onSelectCommander,
+  onChangeVoiceEnabled,
+  onChangeVoiceProvider,
+  onChangeEdgeVoiceName,
+  onChangeGeminiVoice,
+  onChangeGeminiModel,
+  onChangeVoiceRate,
+  onChangeVoiceVolume,
+  onSpeakTest,
 }: SettingsPageProps) {
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+  const [geminiKeyStored, setGeminiKeyStored] = useState(false);
+  const [geminiKeyInput, setGeminiKeyInput] = useState("");
+  const [savingGeminiKey, setSavingGeminiKey] = useState(false);
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      const load = () => setAvailableVoices(window.speechSynthesis.getVoices());
+      load();
+      window.speechSynthesis.onvoiceschanged = load;
+    }
+    if (isTauriRuntime()) {
+      hasGeminiKey().then(setGeminiKeyStored).catch(() => {});
+    }
+  }, []);
+
+  const sortedVoiceOptions = useMemo(() => {
+    const sorted = [...availableVoices].sort((a, b) => {
+      const aNat = /natural|online|neural/i.test(a.name) ? 0 : 1;
+      const bNat = /natural|online|neural/i.test(b.name) ? 0 : 1;
+      if (aNat !== bNat) return aNat - bNat;
+      return a.name.localeCompare(b.name);
+    });
+    return sorted.map((v) => ({
+      value: v.name,
+      label: `${/natural|online|neural/i.test(v.name) ? "★ " : ""}${v.name} (${v.lang})`,
+    }));
+  }, [availableVoices]);
+
+  const handleSaveGeminiKey = async (clear = false) => {
+    if (!isTauriRuntime()) return;
+    setSavingGeminiKey(true);
+    try {
+      const ok = await setGeminiKey(clear ? "" : geminiKeyInput.trim());
+      setGeminiKeyStored(ok);
+      setGeminiKeyInput("");
+      notifications.show({
+        color: ok ? "green" : "gray",
+        title: clear ? "Gemini Key Removed" : "Gemini API Key Saved",
+        message: clear
+          ? "Removed from Windows Credential Manager."
+          : "Stored securely in Windows Credential Manager.",
+      });
+    } catch (err) {
+      notifications.show({ color: "red", title: "Key Save Failed", message: String(err) });
+    } finally {
+      setSavingGeminiKey(false);
+    }
+  };
+
   const handleBrowse = async () => {
     const picked = await pickJournalDirectory();
     if (picked) {
@@ -73,12 +168,23 @@ export function SettingsPage({
   return (
     <Stack gap="lg">
       <div>
-        <Title order={2}>Settings &amp; Cockpit Theme Engine</Title>
+        <Title order={2}>Settings</Title>
         <Text size="sm" c="dimmed">
-          Dynamic RGB primary/secondary cockpit terminal theming, contrast modifiers, CRT/hologram FX &amp; journal settings.
+          All EDHorizon configuration in one place: Appearance &amp; Themes, Voice &amp; TTS, Journals &amp; Commander Profiles.
         </Text>
       </div>
 
+      <Tabs defaultValue="appearance" variant="outline" radius="md">
+        <Tabs.List mb="md">
+          <Tabs.Tab value="appearance" leftSection={<Palette size={15} />}>
+            Appearance &amp; Journals
+          </Tabs.Tab>
+          <Tabs.Tab value="voice" leftSection={<Volume2 size={15} />}>
+            Voice &amp; TTS
+          </Tabs.Tab>
+        </Tabs.List>
+
+        <Tabs.Panel value="appearance">
       <Grid gap="lg">
         {/* Left Column: Cockpit Theme Engine + Journal Storage */}
         <Grid.Col span={{ base: 12, lg: 7 }}>
@@ -539,6 +645,194 @@ export function SettingsPage({
           </Stack>
         </Grid.Col>
       </Grid>
+        </Tabs.Panel>
+
+        <Tabs.Panel value="voice">
+          <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
+            {/* Voice Engine & Edge Natural Card */}
+            <Card className="gv-card" padding="lg" radius="md">
+              <Stack gap="md">
+                <Group justify="space-between">
+                  <Group gap="xs">
+                    <Volume2 size={18} />
+                    <Title order={4}>Voice Assistant &amp; TTS</Title>
+                  </Group>
+                  <Badge color={voiceEnabled ? "teal" : "gray"} variant="light">
+                    {voiceEnabled ? "Active" : "Muted"}
+                  </Badge>
+                </Group>
+
+                <Switch
+                  label="Enable spoken cockpit callouts"
+                  description="Speaks alerts for jumps, high-value scans, low fuel & events."
+                  checked={voiceEnabled}
+                  onChange={(e) => onChangeVoiceEnabled(e.currentTarget.checked)}
+                />
+
+                <Select
+                  label="Voice Engine"
+                  value={voiceProvider}
+                  onChange={(v) =>
+                    onChangeVoiceProvider((v as "edge-natural" | "gemini") || "edge-natural")
+                  }
+                  data={[
+                    {
+                      value: "edge-natural",
+                      label: "Microsoft Edge Neural / Natural Voices (Free, Unlimited)",
+                    },
+                    {
+                      value: "gemini",
+                      label: "Google Gemini TTS API (BYOK — Natural Neural Voices)",
+                    },
+                  ]}
+                />
+
+                {voiceProvider === "edge-natural" && (
+                  <Select
+                    label="Edge Natural / Windows Voice (★ = Neural Quality)"
+                    searchable
+                    placeholder="Auto-select best Natural voice"
+                    value={edgeVoiceName || null}
+                    onChange={(v) => onChangeEdgeVoiceName(v || "")}
+                    data={sortedVoiceOptions}
+                  />
+                )}
+
+                <div>
+                  <Text size="xs" fw={600} mb={4}>
+                    Speech Rate: {voiceRate.toFixed(1)}×
+                  </Text>
+                  <Slider
+                    min={0.7}
+                    max={1.5}
+                    step={0.1}
+                    value={voiceRate}
+                    onChange={onChangeVoiceRate}
+                  />
+                </div>
+
+                <div>
+                  <Text size="xs" fw={600} mb={4}>
+                    Volume: {Math.round(voiceVolume * 100)}%
+                  </Text>
+                  <Slider
+                    min={0.1}
+                    max={1.0}
+                    step={0.05}
+                    value={voiceVolume}
+                    onChange={onChangeVoiceVolume}
+                  />
+                </div>
+
+                <Group justify="flex-end">
+                  <Button
+                    variant="light"
+                    leftSection={<Volume2 size={15} />}
+                    onClick={() =>
+                      onSpeakTest(
+                        "EDHorizon telemetry online. Frame shift drive charging. Fly safe, Commander."
+                      )
+                    }
+                  >
+                    Test Voice Callout
+                  </Button>
+                </Group>
+              </Stack>
+            </Card>
+
+            {/* Gemini TTS API (BYOK) Card */}
+            <Card className="gv-card" padding="lg" radius="md">
+              <Stack gap="md">
+                <Group justify="space-between">
+                  <Group gap="xs">
+                    <Sparkles size={18} />
+                    <Title order={4}>Gemini TTS API (Optional BYOK)</Title>
+                  </Group>
+                  {geminiKeyStored && (
+                    <Badge color="green" variant="outline" leftSection={<KeyRound size={11} />}>
+                      Key in OS Vault
+                    </Badge>
+                  )}
+                </Group>
+
+                <Alert color="blue" variant="light" radius="sm">
+                  Use your Google AI Studio API key for expressive Gemini neural voices. Automatically falls back to Edge Natural if rate-limited.
+                </Alert>
+
+                <SimpleGrid cols={2} spacing="xs">
+                  <Select
+                    label="Gemini Voice"
+                    value={geminiVoice}
+                    onChange={(v) => onChangeGeminiVoice(v || "Kore")}
+                    data={[
+                      { value: "Kore", label: "Kore (Crisp COVAS)" },
+                      { value: "Fenrir", label: "Fenrir (Deep Male)" },
+                      { value: "Charon", label: "Charon (Calm Tactical)" },
+                      { value: "Zephyr", label: "Zephyr (Bright Female)" },
+                      { value: "Puck", label: "Puck (Upbeat)" },
+                      { value: "Aoede", label: "Aoede (Warm)" },
+                      { value: "Orus", label: "Orus (Authoritative)" },
+                    ]}
+                  />
+                  <Select
+                    label="Gemini TTS Model"
+                    value={geminiModel}
+                    onChange={(v) => onChangeGeminiModel(v || "gemini-2.5-flash-preview-tts")}
+                    data={[
+                      { value: "gemini-2.5-flash-preview-tts", label: "gemini-2.5-flash-preview-tts" },
+                      { value: "gemini-3.8-flash-tts", label: "gemini-3.8-flash-tts" },
+                      { value: "gemini-3.8-flash-lite-tts", label: "gemini-3.8-flash-lite-tts" },
+                    ]}
+                  />
+                </SimpleGrid>
+
+                <PasswordInput
+                  label="Google AI Studio API Key"
+                  placeholder={
+                    geminiKeyStored
+                      ? "•••••••••••••••• (stored in Windows Credential Manager)"
+                      : "Paste your Gemini API key (AIza...)"
+                  }
+                  autoComplete="new-password"
+                  value={geminiKeyInput}
+                  onChange={(e) => setGeminiKeyInput(e.currentTarget.value)}
+                />
+
+                <Group justify="space-between">
+                  {geminiKeyStored ? (
+                    <Button
+                      size="xs"
+                      variant="subtle"
+                      color="red"
+                      onClick={() => handleSaveGeminiKey(true)}
+                    >
+                      Remove Key
+                    </Button>
+                  ) : (
+                    <Button
+                      size="xs"
+                      variant="subtle"
+                      rightSection={<ExternalLink size={12} />}
+                      onClick={() => openExternalUrl("https://aistudio.google.com/apikey")}
+                    >
+                      Get Free API Key
+                    </Button>
+                  )}
+                  <Button
+                    size="xs"
+                    leftSection={<Save size={13} />}
+                    loading={savingGeminiKey}
+                    disabled={!geminiKeyInput.trim()}
+                    onClick={() => handleSaveGeminiKey(false)}
+                  >
+                    Save Gemini Key
+                  </Button>
+                </Group>
+              </Stack>
+            </Card>
+          </SimpleGrid>
+        </Tabs.Panel>
+      </Tabs>
     </Stack>
   );
 }

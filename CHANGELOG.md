@@ -8,9 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Fixed
-- **Sync Provider Credentials Auto-Save & EDData Provider Card (`SyncPage.tsx`, `sync.rs`, `intel.rs`):** Added dedicated **EDData (`api.eddata.app/v2`)** provider card with live `/v2/health` test, `/v2/news/galnet` & `/v2/trade/loops` endpoints, per-card **Save** buttons for EDSM, Inara & EDData, automatic saving of typed API keys before **Test** / **Sync**, and immediate Windows Credential Manager read-back verification.
-
-### Fixed
+- **Persistent Active Commander Selection:** Persisted `activeCommanderId` in SQLite `app_settings` across restarts and prioritized named commanders with credits over placeholder `Unknown CMDR` rows.
 - **Sync Provider Credentials Auto-Save & EDData Provider Card (`SyncPage.tsx`, `sync.rs`, `intel.rs`):** Added dedicated **EDData (`api.eddata.app/v2`)** provider card with live `/v2/health` test, `/v2/news/galnet` & `/v2/trade/loops` endpoints, per-card **Save** buttons for EDSM, Inara & EDData, automatic saving of typed API keys before **Test** / **Sync**, and immediate Windows Credential Manager read-back verification.
 
 ### Changed
@@ -18,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Cockpit Terminal Theme Engine:** Replaced static themes with a full dynamic RGB cockpit terminal theme engine featuring the **Jura** variable font, live **Primary & Secondary Color Pickers**, **Dark Contrast Modifier sliders (`1–255`)**, 6 cockpit presets (*Elite Classic Orange* `#FA9600`/`#14F5FF` default), toggleable **CRT Scanlines/Vignette** and **Chromatic Text Glow** FX, glowing scrollbars, and live preview controls.
 
 ### Added
+- **Settings → Voice & TTS (Microsoft Edge Neural + Gemini API TTS):** Moved all Voice/TTS configuration cleanly into **Settings** (removing it from HUD & Tools). Added automatic prioritization of Microsoft Edge Online (Natural) neural voices (free, unlimited) plus native Rust Gemini TTS (`tts.rs`, Windows Credential Manager key storage, WAV wrapping, automatic fallback).
 - **Intel, Route Scout, BGS, Surface Spacing, EDData & Discord RPC (Phase 9):** Modular Rust `intel.rs` engine — Live `NavRoute.json` EDSM Route Scout (unexplored system detector), Daily BGS Tick Tally (`bgs_tally` SQLite table + live galaxy tick + Discord Markdown report), Haversine Surface Compass & Exobiology clonal colony sample distance tracker, `api.eddata.app` Trade Loops & GalNet News client, opt-in native Rust Discord Rich Presence (`discord-rich-presence`), GitHub Release update checker, Auto-Copy Next System on jump, and dedicated `IntelPage.tsx` workspace.
 - Initial Phase 1 (MVP) desktop application built with Tauri v2, Rust, SQLite (WAL), React 19, Vite, and Mantine v9.
 - Incremental streaming parser for Elite Dangerous `Journal.*.log` files, real-time `Status.json` telemetry decoder, `NavRoute.json` route parser, and live filesystem watcher (`notify`).

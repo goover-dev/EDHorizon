@@ -10,7 +10,6 @@ import {
   ScrollArea,
   Select,
   SimpleGrid,
-  Slider,
   Stack,
   Switch,
   Table,
@@ -31,7 +30,6 @@ import {
   Search,
   ShieldCheck,
   Smartphone,
-  Volume2,
 } from "lucide-react";
 import {
   exportCommanderData,
@@ -48,13 +46,6 @@ import type { BindingsOverview, WebCompanionStatus } from "../types";
 
 interface ToolsPageProps {
   commanderId: number | null;
-  voiceEnabled: boolean;
-  voiceRate: number;
-  voiceVolume: number;
-  onChangeVoiceEnabled: (v: boolean) => void;
-  onChangeVoiceRate: (v: number) => void;
-  onChangeVoiceVolume: (v: number) => void;
-  onSpeakTest: (text: string) => void;
 }
 
 const EMPTY_WEB: WebCompanionStatus = {
@@ -65,16 +56,7 @@ const EMPTY_WEB: WebCompanionStatus = {
   url: "",
 };
 
-export function ToolsPage({
-  commanderId,
-  voiceEnabled,
-  voiceRate,
-  voiceVolume,
-  onChangeVoiceEnabled,
-  onChangeVoiceRate,
-  onChangeVoiceVolume,
-  onSpeakTest,
-}: ToolsPageProps) {
+export function ToolsPage({ commanderId }: ToolsPageProps) {
   // HUD Overlay state
   const [hudOpen, setHudOpen] = useState(false);
   const [hudMode, setHudMode] = useState<"cockpit" | "exploration" | "compact">("cockpit");
@@ -188,9 +170,9 @@ export function ToolsPage({
   return (
     <Stack gap="lg">
       <div>
-        <Title order={2}>Overlays, Voice, Web Companion &amp; Tools</Title>
+        <Title order={2}>HUD Overlay, Web Companion &amp; Tools</Title>
         <Text size="sm" c="dimmed">
-          Transparent in-game HUD overlays, local TTS voice callouts, opt-in tablet web dashboard, keybindings reference &amp; data exports.
+          Transparent in-game HUD overlay, opt-in tablet web dashboard, keybindings reference &amp; CSV/JSON exports.
         </Text>
       </div>
 
@@ -198,9 +180,6 @@ export function ToolsPage({
         <Tabs.List mb="md">
           <Tabs.Tab value="overlay" leftSection={<Layers size={15} />}>
             HUD Overlay
-          </Tabs.Tab>
-          <Tabs.Tab value="voice" leftSection={<Volume2 size={15} />}>
-            Voice &amp; TTS
           </Tabs.Tab>
           <Tabs.Tab value="web" leftSection={<Smartphone size={15} />}>
             Web Companion
@@ -263,71 +242,7 @@ export function ToolsPage({
           </Card>
         </Tabs.Panel>
 
-        {/* TAB 2: VOICE & TTS */}
-        <Tabs.Panel value="voice">
-          <Card className="gv-card" padding="lg" radius="md" maw={700}>
-            <Stack gap="md">
-              <Group justify="space-between">
-                <Group gap="xs">
-                  <Volume2 size={18} />
-                  <Title order={4}>Voice Alerts &amp; Local TTS</Title>
-                </Group>
-                <Badge color={voiceEnabled ? "teal" : "gray"} variant="light">
-                  {voiceEnabled ? "Voice On" : "Muted"}
-                </Badge>
-              </Group>
-
-              <Switch
-                label="Enable spoken voice callouts"
-                description="Speaks short cockpit alerts locally via Windows Speech Synthesis (zero cloud traffic)."
-                checked={voiceEnabled}
-                onChange={(e) => onChangeVoiceEnabled(e.currentTarget.checked)}
-              />
-
-              <div>
-                <Text size="xs" fw={600} mb={4}>
-                  Speech Rate: {voiceRate.toFixed(1)}×
-                </Text>
-                <Slider
-                  min={0.7}
-                  max={1.5}
-                  step={0.1}
-                  value={voiceRate}
-                  onChange={onChangeVoiceRate}
-                />
-              </div>
-
-              <div>
-                <Text size="xs" fw={600} mb={4}>
-                  Volume: {Math.round(voiceVolume * 100)}%
-                </Text>
-                <Slider
-                  min={0.1}
-                  max={1.0}
-                  step={0.05}
-                  value={voiceVolume}
-                  onChange={onChangeVoiceVolume}
-                />
-              </div>
-
-              <Group justify="flex-end">
-                <Button
-                  variant="light"
-                  leftSection={<Volume2 size={15} />}
-                  onClick={() =>
-                    onSpeakTest(
-                      "EDHorizon telemetry online. Frame shift drive ready. Fly safe, Commander."
-                    )
-                  }
-                >
-                  Test Voice Callout
-                </Button>
-              </Group>
-            </Stack>
-          </Card>
-        </Tabs.Panel>
-
-        {/* TAB 3: WEB COMPANION */}
+        {/* TAB 2: WEB COMPANION */}
         <Tabs.Panel value="web">
           <Card className="gv-card" padding="lg" radius="md" maw={720}>
             <Stack gap="md">

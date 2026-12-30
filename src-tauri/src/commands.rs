@@ -27,6 +27,7 @@ use crate::tools::{
     start_web_companion, stop_web_companion, toggle_hud_overlay, BindingsOverview,
     WebCompanionState, WebCompanionStatus,
 };
+use crate::tts::{has_gemini_api_key, set_gemini_api_key, synthesize_gemini_tts, TtsAudioResult};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -63,14 +64,20 @@ pub fn get_bootstrap_state(
     let db = state.db.lock().map_err(|e| e.to_string())?;
 
     let commanders = db.list_commanders().map_err(|e| e.to_string())?;
-    let active_commander_id = commander_id.or_else(|| commanders.first().map(|c| c.id));
+    let settings = db.get_all_settings().map_err(|e| e.to_string())?;
+    let saved_cmdr_id = settings
+        .get("activeCommanderId")
+        .and_then(|v| v.as_i64())
+        .filter(|id| commanders.iter().any(|c| c.id == *id));
+    let active_commander_id = commander_id
+        .or(saved_cmdr_id)
+        .or_else(|| commanders.first().map(|c| c.id));
     let dashboard = db
         .get_dashboard_stats(active_commander_id)
         .map_err(|e| e.to_string())?;
     let categories = db
         .get_category_counts(active_commander_id)
         .map_err(|e| e.to_string())?;
-    let settings = db.get_all_settings().map_err(|e| e.to_string())?;
 
     let live_status = read_live_status(&dir);
     let nav_route = read_nav_route(&dir);
@@ -267,6 +274,26 @@ pub fn set_discord_rpc_cmd(
         }
     };
     Ok(set_discord_rpc(&state.discord_rpc, enabled, &details, &state_line))
+}
+
+#[tauri::command]
+pub fn has_gemini_key_cmd() -> bool {
+    has_gemini_api_key()
+}
+
+#[tauri::command]
+pub fn set_gemini_key_cmd(api_key: String) -> Result<bool, String> {
+    set_gemini_api_key(&api_key)?;
+    Ok(has_gemini_api_key())
+}
+
+#[tauri::command]
+pub fn synthesize_gemini_tts_cmd(
+    text: String,
+    voice: String,
+    model: String,
+) -> Result<TtsAudioResult, String> {
+    synthesize_gemini_tts(&text, &voice, &model)
 }
 
 #[tauri::command]

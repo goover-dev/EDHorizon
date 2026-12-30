@@ -159,6 +159,22 @@ export async function setDiscordRpc(
   });
 }
 
+export async function hasGeminiKey(): Promise<boolean> {
+  return invoke<boolean>("has_gemini_key_cmd");
+}
+
+export async function setGeminiKey(apiKey: string): Promise<boolean> {
+  return invoke<boolean>("set_gemini_key_cmd", { apiKey });
+}
+
+export async function synthesizeGeminiTts(params: {
+  text: string;
+  voice: string;
+  model: string;
+}): Promise<{ mimeType: string; audioBase64: string }> {
+  return invoke<{ mimeType: string; audioBase64: string }>("synthesize_gemini_tts_cmd", params);
+}
+
 export async function addBookmark(params: {
   commanderId: number;
   starSystem: string;

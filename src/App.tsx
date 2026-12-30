@@ -50,6 +50,7 @@ import {
   saveAppSetting,
   setJournalDir,
   subscribeLiveUpdates,
+  synthesizeGeminiTts,
 } from "./lib/tauri";
 import { HudOverlayView } from "./components/HudOverlayView";
 import { CockpitPage } from "./pages/CockpitPage";
@@ -150,6 +151,10 @@ export function App() {
   );
   const [uiScale, setUiScale] = useState<number>(100);
   const [voiceEnabled, setVoiceEnabled] = useState<boolean>(false);
+  const [voiceProvider, setVoiceProvider] = useState<"edge-natural" | "gemini">("edge-natural");
+  const [edgeVoiceName, setEdgeVoiceName] = useState<string>("");
+  const [geminiVoice, setGeminiVoice] = useState<string>("Kore");
+  const [geminiModel, setGeminiModel] = useState<string>("gemini-2.5-flash-preview-tts");
   const [voiceRate, setVoiceRate] = useState<number>(1.0);
   const [voiceVolume, setVoiceVolume] = useState<number>(0.85);
   const [autoCopyNextHop, setAutoCopyNextHop] = useState<boolean>(false);
@@ -192,6 +197,12 @@ export function App() {
       }
       if (typeof data.settings.uiScale === "number") setUiScale(data.settings.uiScale);
       if (typeof data.settings.voiceEnabled === "boolean") setVoiceEnabled(data.settings.voiceEnabled);
+      if (data.settings.voiceProvider === "edge-natural" || data.settings.voiceProvider === "gemini") {
+        setVoiceProvider(data.settings.voiceProvider);
+      }
+      if (typeof data.settings.edgeVoiceName === "string") setEdgeVoiceName(data.settings.edgeVoiceName);
+      if (typeof data.settings.geminiVoice === "string") setGeminiVoice(data.settings.geminiVoice);
+      if (typeof data.settings.geminiModel === "string") setGeminiModel(data.settings.geminiModel);
       if (typeof data.settings.voiceRate === "number") setVoiceRate(data.settings.voiceRate);
       if (typeof data.settings.voiceVolume === "number") setVoiceVolume(data.settings.voiceVolume);
       if (typeof data.settings.autoCopyNextHop === "boolean") {
@@ -248,23 +259,74 @@ export function App() {
     if (isTauriRuntime()) saveAppSetting("cockpitTheme", cfg).catch(() => {});
   };
 
-  const speakCallout = useCallback(
-    (text: string, force = false) => {
-      if ((!voiceEnabled && !force) || typeof window === "undefined" || !("speechSynthesis" in window)) {
-        return;
-      }
+  const speakLocalEdgeNatural = useCallback(
+    (text: string) => {
+      if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
       try {
         window.speechSynthesis.cancel();
         const utt = new SpeechSynthesisUtterance(text);
+        const voices = window.speechSynthesis.getVoices();
+        const chosen =
+          voices.find((v) => v.name === edgeVoiceName) ??
+          voices.find((v) => /natural|online|neural/i.test(v.name) && /en|de/i.test(v.lang)) ??
+          voices[0];
+        if (chosen) utt.voice = chosen;
         utt.rate = voiceRate;
         utt.volume = voiceVolume;
         window.speechSynthesis.speak(utt);
       } catch {
-        // ignore speech synthesis errors
+        // ignore
       }
     },
-    [voiceEnabled, voiceRate, voiceVolume]
+    [edgeVoiceName, voiceRate, voiceVolume]
   );
+
+  const speakCallout = useCallback(
+    async (text: string, force = false) => {
+      if (!voiceEnabled && !force) return;
+      if (voiceProvider === "gemini" && isTauriRuntime()) {
+        try {
+          const audio = await synthesizeGeminiTts({
+            text,
+            voice: geminiVoice,
+            model: geminiModel,
+          });
+          const el = new Audio(`data:${audio.mimeType};base64,${audio.audioBase64}`);
+          el.volume = voiceVolume;
+          await el.play();
+          return;
+        } catch (err) {
+          notifications.show({
+            color: "yellow",
+            title: "Gemini TTS Fallback",
+            message: `${String(err)} — using Edge Natural voice instead.`,
+          });
+        }
+      }
+      speakLocalEdgeNatural(text);
+    },
+    [voiceEnabled, voiceProvider, geminiVoice, geminiModel, voiceVolume, speakLocalEdgeNatural]
+  );
+
+  const handleChangeVoiceProvider = (v: "edge-natural" | "gemini") => {
+    setVoiceProvider(v);
+    if (isTauriRuntime()) saveAppSetting("voiceProvider", v).catch(() => {});
+  };
+
+  const handleChangeEdgeVoiceName = (v: string) => {
+    setEdgeVoiceName(v);
+    if (isTauriRuntime()) saveAppSetting("edgeVoiceName", v).catch(() => {});
+  };
+
+  const handleChangeGeminiVoice = (v: string) => {
+    setGeminiVoice(v);
+    if (isTauriRuntime()) saveAppSetting("geminiVoice", v).catch(() => {});
+  };
+
+  const handleChangeGeminiModel = (v: string) => {
+    setGeminiModel(v);
+    if (isTauriRuntime()) saveAppSetting("geminiModel", v).catch(() => {});
+  };
 
   const handleChangeUiScale = (scale: number) => {
     setUiScale(scale);
@@ -339,6 +401,9 @@ export function App() {
 
   const handleSelectCommander = (id: number) => {
     setActiveCommanderId(id);
+    if (isTauriRuntime()) {
+      saveAppSetting("activeCommanderId", id).catch(() => {});
+    }
     loadBootstrap(id);
   };
 
@@ -801,18 +866,7 @@ export function App() {
           {section === "integrations" && (
             <SyncPage commander={activeCommander} refreshToken={refreshToken} />
           )}
-          {section === "tools" && (
-            <ToolsPage
-              commanderId={activeCommander?.id ?? null}
-              voiceEnabled={voiceEnabled}
-              voiceRate={voiceRate}
-              voiceVolume={voiceVolume}
-              onChangeVoiceEnabled={handleChangeVoiceEnabled}
-              onChangeVoiceRate={handleChangeVoiceRate}
-              onChangeVoiceVolume={handleChangeVoiceVolume}
-              onSpeakTest={(txt) => speakCallout(txt, true)}
-            />
-          )}
+          {section === "tools" && <ToolsPage commanderId={activeCommander?.id ?? null} />}
           {section === "settings" && (
             <SettingsPage
               cockpitTheme={cockpitTheme}
@@ -822,11 +876,26 @@ export function App() {
               commanders={bootstrap.commanders}
               activeCommanderId={activeCommander?.id ?? null}
               rescanning={rescanning}
+              voiceEnabled={voiceEnabled}
+              voiceProvider={voiceProvider}
+              edgeVoiceName={edgeVoiceName}
+              geminiVoice={geminiVoice}
+              geminiModel={geminiModel}
+              voiceRate={voiceRate}
+              voiceVolume={voiceVolume}
               onChangeCockpitTheme={handleChangeCockpitTheme}
               onChangeUiScale={handleChangeUiScale}
               onChangeJournalDir={handleChangeJournalDir}
               onRescan={handleRescan}
               onSelectCommander={handleSelectCommander}
+              onChangeVoiceEnabled={handleChangeVoiceEnabled}
+              onChangeVoiceProvider={handleChangeVoiceProvider}
+              onChangeEdgeVoiceName={handleChangeEdgeVoiceName}
+              onChangeGeminiVoice={handleChangeGeminiVoice}
+              onChangeGeminiModel={handleChangeGeminiModel}
+              onChangeVoiceRate={handleChangeVoiceRate}
+              onChangeVoiceVolume={handleChangeVoiceVolume}
+              onSpeakTest={(txt) => speakCallout(txt, true)}
             />
           )}
         </AppShell.Main>
