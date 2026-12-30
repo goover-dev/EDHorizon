@@ -186,7 +186,15 @@ pub fn set_provider_secret(provider: &str, secret: &str) -> Result<(), String> {
         let _ = entry.delete_credential();
         Ok(())
     } else {
-        entry.set_password(trimmed).map_err(|e| e.to_string())
+        entry.set_password(trimmed).map_err(|e| format!("Credential Manager write failed: {e}"))?;
+        // Verify read-back immediately so silent vault failures are caught
+        let verify = entry
+            .get_password()
+            .map_err(|e| format!("Credential Manager verify failed: {e}"))?;
+        if verify != trimmed {
+            return Err("Credential Manager read-back mismatch".to_string());
+        }
+        Ok(())
     }
 }
 

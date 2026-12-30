@@ -141,21 +141,27 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
     loadOverview(logFilter);
   }, [loadOverview, logFilter, refreshToken]);
 
-  const handleSave = async (opts?: { clearEdsmKey?: boolean; clearInaraKey?: boolean }) => {
-    if (!isTauriRuntime()) return;
+  const handleSave = async (opts?: {
+    clearEdsmKey?: boolean;
+    clearInaraKey?: boolean;
+    overrideConfig?: SyncConfigView;
+    silent?: boolean;
+  }): Promise<boolean> => {
+    if (!isTauriRuntime()) return false;
+    const cfg = opts?.overrideConfig ?? config;
     setSaving(true);
     try {
       const updated = await saveSyncConfig({
         config: {
-          eddnEnabled: config.eddnEnabled,
-          eddnTestSchema: config.eddnTestSchema,
-          eddnAnonymizeUploader: config.eddnAnonymizeUploader,
-          edsmEnabled: config.edsmEnabled,
-          edsmCommanderName: config.edsmCommanderName.trim(),
-          inaraEnabled: config.inaraEnabled,
-          inaraCommanderName: config.inaraCommanderName.trim(),
-          inaraFrontierId: config.inaraFrontierId.trim(),
-          spanshEnabled: config.spanshEnabled,
+          eddnEnabled: cfg.eddnEnabled,
+          eddnTestSchema: cfg.eddnTestSchema,
+          eddnAnonymizeUploader: cfg.eddnAnonymizeUploader,
+          edsmEnabled: cfg.edsmEnabled,
+          edsmCommanderName: cfg.edsmCommanderName.trim(),
+          inaraEnabled: cfg.inaraEnabled,
+          inaraCommanderName: cfg.inaraCommanderName.trim(),
+          inaraFrontierId: cfg.inaraFrontierId.trim(),
+          spanshEnabled: cfg.spanshEnabled,
         },
         edsmApiKey: opts?.clearEdsmKey ? "" : edsmKeyInput.trim() ? edsmKeyInput.trim() : null,
         inaraApiKey: opts?.clearInaraKey ? "" : inaraKeyInput.trim() ? inaraKeyInput.trim() : null,
@@ -163,17 +169,21 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
       setConfig(updated);
       setEdsmKeyInput("");
       setInaraKeyInput("");
-      notifications.show({
-        color: "green",
-        title: "Sync Settings Saved",
-        message: "Provider configuration saved; API keys are stored in the OS Credential Manager.",
-      });
+      if (!opts?.silent) {
+        notifications.show({
+          color: "green",
+          title: "Sync Settings Saved",
+          message: "Provider configuration saved; API keys are stored in Windows Credential Manager.",
+        });
+      }
+      return true;
     } catch (err) {
       notifications.show({
         color: "red",
         title: "Save Failed",
         message: String(err),
       });
+      return false;
     } finally {
       setSaving(false);
     }
@@ -183,6 +193,9 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
     if (!isTauriRuntime()) return;
     setTestingProvider(provider);
     try {
+      // Auto-save any unsaved fields or newly typed API keys before testing
+      const saved = await handleSave({ silent: true });
+      if (!saved) return;
       const res = await testSyncProvider(provider, commander?.id ?? null);
       notifications.show({
         color: res.ok ? "green" : "red",
@@ -205,6 +218,9 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
     if (!isTauriRuntime()) return;
     setSyncingInara(true);
     try {
+      // Auto-save any unsaved fields or newly typed API key before syncing
+      const saved = await handleSave({ silent: true });
+      if (!saved) return;
       const res = await syncInaraNow(commander?.id ?? null);
       notifications.show({
         color: res.ok ? "green" : "red",
@@ -528,16 +544,27 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
                     ) : (
                       <div />
                     )}
-                    <Button
-                      size="xs"
-                      variant="light"
-                      color="blue"
-                      leftSection={<Radio size={14} />}
-                      loading={testingProvider === "edsm"}
-                      onClick={() => handleTest("edsm")}
-                    >
-                      Test EDSM Connection
-                    </Button>
+                    <Group gap="xs">
+                      <Button
+                        size="xs"
+                        variant="default"
+                        leftSection={<Save size={13} />}
+                        loading={saving}
+                        onClick={() => handleSave()}
+                      >
+                        Save
+                      </Button>
+                      <Button
+                        size="xs"
+                        variant="light"
+                        color="blue"
+                        leftSection={<Radio size={14} />}
+                        loading={testingProvider === "edsm"}
+                        onClick={() => handleTest("edsm")}
+                      >
+                        Test EDSM Connection
+                      </Button>
+                    </Group>
                   </Group>
                 </Stack>
               </Card>
@@ -627,6 +654,15 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
                       <div />
                     )}
                     <Group gap="xs">
+                      <Button
+                        size="xs"
+                        variant="default"
+                        leftSection={<Save size={13} />}
+                        loading={saving}
+                        onClick={() => handleSave()}
+                      >
+                        Save
+                      </Button>
                       <Button
                         size="xs"
                         variant="light"

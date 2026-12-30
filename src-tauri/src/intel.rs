@@ -782,6 +782,7 @@ pub fn get_discord_rpc_status(state: &DiscordRpcState) -> DiscordRpcStatus {
 }
 
 /// Haversine surface distance (meters) & initial compass bearing (0..360 deg)
+#[allow(dead_code)]
 pub fn compute_surface_nav(
     lat1_deg: f64,
     lon1_deg: f64,
