@@ -6,6 +6,7 @@ import {
   Divider,
   Grid,
   Group,
+  SegmentedControl,
   SimpleGrid,
   Slider,
   Stack,
@@ -94,14 +95,32 @@ export function SettingsPage({
                     </Text>
                   </div>
                 </Group>
-                <Button
-                  size="xs"
-                  variant="subtle"
-                  leftSection={<RotateCcw size={14} />}
-                  onClick={() => onChangeCockpitTheme(DEFAULT_COCKPIT_THEME)}
-                >
-                  Reset Default
-                </Button>
+                <Group gap="xs">
+                  <SegmentedControl
+                    size="xs"
+                    value={cockpitTheme.surfaceMode}
+                    onChange={(v) =>
+                      onChangeCockpitTheme({
+                        ...cockpitTheme,
+                        surfaceMode: v as "obsidian" | "terminal",
+                        crtScanlines: v === "terminal",
+                        crtTextGlow: v === "terminal",
+                      })
+                    }
+                    data={[
+                      { label: "Clean Obsidian", value: "obsidian" },
+                      { label: "Retro Terminal", value: "terminal" },
+                    ]}
+                  />
+                  <Button
+                    size="xs"
+                    variant="subtle"
+                    leftSection={<RotateCcw size={14} />}
+                    onClick={() => onChangeCockpitTheme(DEFAULT_COCKPIT_THEME)}
+                  >
+                    Reset
+                  </Button>
+                </Group>
               </Group>
 
               {/* Primary & Secondary Live Color Pickers + Contrast Sliders */}
@@ -257,10 +276,13 @@ export function SettingsPage({
                         onChangeCockpitTheme({
                           ...cockpitTheme,
                           presetId: preset.id,
+                          surfaceMode: preset.surfaceMode,
                           primaryHex: preset.primaryHex,
                           primaryDarkModifier: preset.primaryDarkModifier,
                           secondaryHex: preset.secondaryHex,
                           secondaryDarkModifier: preset.secondaryDarkModifier,
+                          crtScanlines: preset.crtScanlines,
+                          crtTextGlow: preset.crtTextGlow,
                         })
                       }
                       style={{

@@ -2,18 +2,23 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActionIcon,
   AppShell,
+  Avatar,
   Badge,
   Box,
   Button,
   Card,
   Code,
   CopyButton,
+  Divider,
   Drawer,
   Group,
   MantineProvider,
+  Modal,
   ScrollArea,
   Select,
+  SimpleGrid,
   Stack,
+  Switch,
   Text,
   Title,
   Tooltip,
@@ -66,6 +71,7 @@ import {
 } from "./theme/themes";
 import {
   CATEGORY_META,
+  formatCredits,
   formatTimestamp,
   type BootstrapState,
   type JournalEventRecord,
@@ -150,6 +156,19 @@ export function App() {
   const [rescanning, setRescanning] = useState(false);
   const [refreshToken, setRefreshToken] = useState(0);
   const [selectedEvent, setSelectedEvent] = useState<JournalEventRecord | null>(null);
+  const [welcomeOpen, setWelcomeOpen] = useState<boolean>(() => {
+    if (typeof window === "undefined") return false;
+    return window.localStorage.getItem("edhorizon-onboarded-v1") !== "true";
+  });
+
+  const dismissWelcome = () => {
+    setWelcomeOpen(false);
+    try {
+      window.localStorage.setItem("edhorizon-onboarded-v1", "true");
+    } catch {
+      // ignore
+    }
+  };
 
   const mantineTheme = useMemo(() => buildMantineTheme(cockpitTheme), [cockpitTheme]);
 
@@ -401,10 +420,13 @@ export function App() {
           handleChangeCockpitTheme({
             ...cockpitTheme,
             presetId: t.id,
+            surfaceMode: t.surfaceMode,
             primaryHex: t.primaryHex,
             primaryDarkModifier: t.primaryDarkModifier,
             secondaryHex: t.secondaryHex,
             secondaryDarkModifier: t.secondaryDarkModifier,
+            crtScanlines: t.crtScanlines,
+            crtTextGlow: t.crtTextGlow,
           }),
       })),
     ],
@@ -443,41 +465,67 @@ export function App() {
       />
 
       <AppShell
-        header={{ height: 58 }}
-        navbar={{ width: 238, breakpoint: "sm" }}
-        padding="lg"
+        header={{ height: 52 }}
+        navbar={{ width: 224, breakpoint: "sm" }}
+        padding="md"
       >
-        {/* Crisp Top Header */}
+        {/* Crisp Minimal Top Status Bar */}
         <AppShell.Header className="gv-shell-header" px="md">
           <Group h="100%" justify="space-between" wrap="nowrap">
-            <Group gap="sm">
-              <img
-                src="/logo-icon.png"
-                alt="EDHorizon"
-                width={30}
-                height={30}
-                style={{ borderRadius: 7 }}
-              />
-              <div>
-                <Group gap={6}>
-                  <Title order={4} lh={1.1}>
-                    EDHorizon
-                  </Title>
-                  <Badge size="xs" variant="light" color="brand">
-                    v0.1
-                  </Badge>
-                </Group>
-                <Text size="xs" c="dimmed" lh={1.1}>
-                  Elite Dangerous Companion
+            <Group gap="sm" wrap="nowrap">
+              <Text fw={700} size="sm" c="#f3f4f6">
+                {section === "cockpit"
+                  ? "Dashboard"
+                  : section === "history"
+                    ? "Logbook"
+                    : section === "exploration"
+                      ? "Exploration"
+                      : section === "galaxy"
+                        ? "Galaxy Map"
+                        : section === "fleet"
+                          ? "Fleet & Engineering"
+                          : section === "crafting"
+                            ? "Market & Crafting"
+                            : section === "operations"
+                              ? "Operations"
+                              : section === "integrations"
+                                ? "Accounts & Sync"
+                                : section === "tools"
+                                  ? "HUD & Tools"
+                                  : "Settings"}
+              </Text>
+              {activeCommander?.lastSystem && (
+                <Text size="xs" c="dimmed" className="gv-mono">
+                  {activeCommander.lastStation
+                    ? activeCommander.lastStation
+                    : `Near ${activeCommander.lastBody || activeCommander.lastSystem}`}
                 </Text>
-              </div>
+              )}
             </Group>
 
             <Group gap="xs" wrap="nowrap">
-              {bootstrap.commanders.length > 0 && (
+              <span className="gv-pill gv-mono" style={{ color: "var(--color-primary)" }}>
+                {formatCredits(bootstrap.liveStatus.balance ?? activeCommander?.credits ?? 0)}
+              </span>
+
+              <span className="gv-pill">
+                <Box
+                  w={7}
+                  h={7}
+                  style={{
+                    borderRadius: "50%",
+                    background: bootstrap.liveStatus.available ? "#22c55e" : "#6b7280",
+                  }}
+                />
+                <Text size="xs" c={bootstrap.liveStatus.available ? "#e5e7eb" : "dimmed"}>
+                  {bootstrap.liveStatus.available ? "Live" : "Offline"}
+                </Text>
+              </span>
+
+              {bootstrap.commanders.length > 1 && (
                 <Select
                   size="xs"
-                  w={195}
+                  w={170}
                   value={activeCommander ? String(activeCommander.id) : null}
                   onChange={(v) => v && handleSelectCommander(Number(v))}
                   data={bootstrap.commanders.map((c) => ({
@@ -488,153 +536,162 @@ export function App() {
                 />
               )}
 
-              <Button
-                size="xs"
-                variant="default"
-                leftSection={<Search size={14} />}
-                rightSection={
-                  <Badge size="xs" variant="light" color="gray">
-                    Ctrl+K
-                  </Badge>
-                }
-                onClick={() => spotlight.open()}
-              >
-                Quick Jump
-              </Button>
+              <Tooltip label="Quick Jump (Ctrl+K)">
+                <ActionIcon variant="subtle" color="gray" size="md" onClick={() => spotlight.open()}>
+                  <Search size={15} />
+                </ActionIcon>
+              </Tooltip>
 
               <Tooltip label="Sync journals">
                 <ActionIcon
-                  variant="light"
+                  variant="subtle"
+                  color="gray"
                   size="md"
                   loading={rescanning}
                   onClick={() => handleRescan(false)}
                 >
-                  <RefreshCw size={16} />
+                  <RefreshCw size={15} />
                 </ActionIcon>
               </Tooltip>
             </Group>
           </Group>
         </AppShell.Header>
 
-        {/* Deep Colored Sidebar */}
-        <AppShell.Navbar className="gv-shell-navbar" p="sm">
+        {/* Clean Carbon Sidebar */}
+        <AppShell.Navbar className="gv-shell-navbar" p="xs">
           <Stack justify="space-between" h="100%">
-            <Stack gap={4}>
-              <div className="gv-nav-section-label">Core</div>
-              <button
-                className="gv-nav-btn"
-                data-active={section === "cockpit"}
-                onClick={() => setSection("cockpit")}
-              >
-                <Rocket size={17} />
-                <span>Cockpit</span>
-              </button>
-              <button
-                className="gv-nav-btn"
-                data-active={section === "history"}
-                onClick={() => setSection("history")}
-              >
-                <History size={17} />
-                <span>Travel History</span>
-              </button>
+            <ScrollArea style={{ flex: 1 }}>
+              <Stack gap={2}>
+                <Group gap="xs" px="xs" py={6} mb={4}>
+                  <img
+                    src="/logo-icon.png"
+                    alt="EDHorizon"
+                    width={28}
+                    height={28}
+                    style={{ borderRadius: 6 }}
+                  />
+                  <div>
+                    <Text size="sm" fw={700} lh={1.1} c="#f3f4f6">
+                      EDHorizon
+                    </Text>
+                    <Text size="xs" c="dimmed" lh={1.1} className="gv-mono">
+                      0.1.0
+                    </Text>
+                  </div>
+                </Group>
 
-              <div className="gv-nav-section-label" style={{ marginTop: 10 }}>
-                Modules
-              </div>
-              <button
-                className="gv-nav-btn"
-                data-active={section === "exploration"}
-                onClick={() => setSection("exploration")}
-              >
-                <Compass size={17} />
-                <span>Exploration</span>
-              </button>
-              <button
-                className="gv-nav-btn"
-                data-active={section === "galaxy"}
-                onClick={() => setSection("galaxy")}
-              >
-                <Globe size={17} />
-                <span>Galaxy &amp; Map</span>
-              </button>
-              <button
-                className="gv-nav-btn"
-                data-active={section === "fleet"}
-                onClick={() => setSection("fleet")}
-              >
-                <Layers size={17} />
-                <span>Fleet & Eng.</span>
-              </button>
-              <button
-                className="gv-nav-btn"
-                data-active={section === "crafting"}
-                onClick={() => setSection("crafting")}
-              >
-                <Wrench size={17} />
-                <span>Craft &amp; Market</span>
-              </button>
-              <button
-                className="gv-nav-btn"
-                data-active={section === "operations"}
-                onClick={() => setSection("operations")}
-              >
-                <Briefcase size={17} />
-                <span>Operations</span>
-              </button>
-              <button
-                className="gv-nav-btn"
-                data-active={section === "integrations"}
-                onClick={() => setSection("integrations")}
-              >
-                <Radio size={17} />
-                <span>Sync & APIs</span>
-              </button>
-              <button
-                className="gv-nav-btn"
-                data-active={section === "tools"}
-                onClick={() => setSection("tools")}
-              >
-                <Sliders size={17} />
-                <span>Overlays &amp; Tools</span>
-              </button>
+                <div className="gv-nav-section-label">Cockpit</div>
+                <button
+                  className="gv-nav-btn"
+                  data-active={section === "cockpit"}
+                  onClick={() => setSection("cockpit")}
+                >
+                  <Rocket size={16} />
+                  <span>Dashboard</span>
+                </button>
+                <button
+                  className="gv-nav-btn"
+                  data-active={section === "history"}
+                  onClick={() => setSection("history")}
+                >
+                  <History size={16} />
+                  <span>Logbook</span>
+                </button>
 
-              <div className="gv-nav-section-label" style={{ marginTop: 10 }}>
-                System
-              </div>
-              <button
-                className="gv-nav-btn"
-                data-active={section === "settings"}
-                onClick={() => setSection("settings")}
-              >
-                <Settings size={17} />
-                <span>Settings & Themes</span>
-              </button>
-            </Stack>
+                <div className="gv-nav-section-label">Exploration</div>
+                <button
+                  className="gv-nav-btn"
+                  data-active={section === "exploration"}
+                  onClick={() => setSection("exploration")}
+                >
+                  <Compass size={16} />
+                  <span>Exploration</span>
+                </button>
+                <button
+                  className="gv-nav-btn"
+                  data-active={section === "galaxy"}
+                  onClick={() => setSection("galaxy")}
+                >
+                  <Globe size={16} />
+                  <span>Galaxy map</span>
+                </button>
 
-            {/* Sidebar Footer Status */}
+                <div className="gv-nav-section-label">Economy &amp; Commander</div>
+                <button
+                  className="gv-nav-btn"
+                  data-active={section === "crafting"}
+                  onClick={() => setSection("crafting")}
+                >
+                  <Wrench size={16} />
+                  <span>Market &amp; Crafting</span>
+                </button>
+                <button
+                  className="gv-nav-btn"
+                  data-active={section === "fleet"}
+                  onClick={() => setSection("fleet")}
+                >
+                  <Layers size={16} />
+                  <span>Fleet &amp; Eng.</span>
+                </button>
+                <button
+                  className="gv-nav-btn"
+                  data-active={section === "operations"}
+                  onClick={() => setSection("operations")}
+                >
+                  <Briefcase size={16} />
+                  <span>Operations</span>
+                </button>
+
+                <div className="gv-nav-section-label">System</div>
+                <button
+                  className="gv-nav-btn"
+                  data-active={section === "tools"}
+                  onClick={() => setSection("tools")}
+                >
+                  <Sliders size={16} />
+                  <span>HUD &amp; Tools</span>
+                </button>
+                <button
+                  className="gv-nav-btn"
+                  data-active={section === "integrations"}
+                  onClick={() => setSection("integrations")}
+                >
+                  <Radio size={16} />
+                  <span>Accounts &amp; Sync</span>
+                </button>
+                <button
+                  className="gv-nav-btn"
+                  data-active={section === "settings"}
+                  onClick={() => setSection("settings")}
+                >
+                  <Settings size={16} />
+                  <span>Settings</span>
+                </button>
+              </Stack>
+            </ScrollArea>
+
+            {/* Sidebar Footer Commander Pill */}
             <Box
               p="xs"
               style={{
-                borderRadius: 8,
-                background: "rgba(255,255,255,0.04)",
-                border: "1px solid rgba(255,255,255,0.08)",
+                borderTop: "1px solid var(--gv-border)",
+                paddingTop: 10,
               }}
             >
-              <Group justify="space-between" mb={2}>
-                <Text size="xs" fw={700} tt="uppercase" c="var(--color-primary)">
-                  {COCKPIT_PRESETS.find((p) => p.id === cockpitTheme.presetId)?.name ?? "Custom HUD"}
-                </Text>
-                <Badge
-                  size="xs"
-                  variant="dot"
-                  color={bootstrap.liveStatus.available ? "green" : "gray"}
-                >
-                  {bootstrap.liveStatus.available ? "Live" : "Idle"}
-                </Badge>
+              <Group gap="xs" wrap="nowrap">
+                <Avatar size={30} radius="xl" color="brand" variant="light">
+                  {(activeCommander?.name || "C").slice(0, 1).toUpperCase()}
+                </Avatar>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <Text size="xs" fw={700} c="#f3f4f6" truncate>
+                    {activeCommander ? `CMDR ${activeCommander.name}` : "No CMDR"}
+                  </Text>
+                  <Text size="xs" c="dimmed" truncate className="gv-mono">
+                    {bootstrap.liveStatus.available ? "Live" : "Offline"} ·{" "}
+                    {activeCommander?.lastSystem || "—"}
+                  </Text>
+                </div>
               </Group>
-              <Text size="xs" c="var(--gv-sidebar-muted)" className="gv-mono">
-                {bootstrap.dashboard.totalEvents.toLocaleString()} events
-              </Text>
             </Box>
           </Stack>
         </AppShell.Navbar>
@@ -649,6 +706,7 @@ export function App() {
               navRoute={bootstrap.navRoute}
               onSelectEvent={setSelectedEvent}
               onOpenHistory={() => setSection("history")}
+              onNavigate={(target) => setSection(target)}
             />
           )}
           {section === "history" && (
@@ -732,6 +790,124 @@ export function App() {
           )}
         </AppShell.Main>
       </AppShell>
+
+      {/* First-Run Welcome Onboarding Modal */}
+      <Modal
+        opened={welcomeOpen}
+        onClose={dismissWelcome}
+        centered
+        size="md"
+        withCloseButton={false}
+        radius="md"
+        styles={{
+          content: {
+            backgroundColor: "#1a1c22",
+            border: "1px solid rgba(255,255,255,0.1)",
+          },
+        }}
+      >
+        <Stack gap="md" p="xs">
+          <Group gap="sm">
+            <img src="/logo-icon.png" alt="EDHorizon" width={42} height={42} style={{ borderRadius: 10 }} />
+            <div>
+              <Title order={3} c="#f3f4f6">
+                Welcome to EDHorizon
+              </Title>
+              <Text size="xs" c="dimmed">
+                o7 {activeCommander ? `CMDR ${activeCommander.name}` : "Commander"}. Here&apos;s what EDHorizon indexed.
+              </Text>
+            </div>
+          </Group>
+
+          <SimpleGrid cols={4} spacing="xs">
+            <div>
+              <Text size="lg" fw={700} className="gv-mono" c="#f3f4f6">
+                {bootstrap.dashboard.totalEvents.toLocaleString()}
+              </Text>
+              <Text size="xs" c="dimmed">Events</Text>
+            </div>
+            <div>
+              <Text size="lg" fw={700} className="gv-mono" c="#f3f4f6">
+                {bootstrap.dashboard.totalJumps.toLocaleString()}
+              </Text>
+              <Text size="xs" c="dimmed">Jumps</Text>
+            </div>
+            <div>
+              <Text size="lg" fw={700} className="gv-mono" c="#f3f4f6">
+                {bootstrap.dashboard.uniqueSystems.toLocaleString()}
+              </Text>
+              <Text size="xs" c="dimmed">Systems</Text>
+            </div>
+            <div>
+              <Text size="lg" fw={700} className="gv-mono" c="#f3f4f6">
+                {bootstrap.dashboard.totalScans.toLocaleString()}
+              </Text>
+              <Text size="xs" c="dimmed">Scans</Text>
+            </div>
+          </SimpleGrid>
+
+          <Divider color="var(--gv-border)" />
+
+          <Stack gap="sm">
+            <Group justify="space-between" wrap="nowrap">
+              <div>
+                <Text size="sm" fw={600} c="#f3f4f6">Speak important alerts</Text>
+                <Text size="xs" c="dimmed">Local TTS callouts for fuel, scans &amp; events</Text>
+              </div>
+              <Switch
+                color="green"
+                checked={voiceEnabled}
+                onChange={(e) => handleChangeVoiceEnabled(e.currentTarget.checked)}
+              />
+            </Group>
+
+            <Group justify="space-between" wrap="nowrap">
+              <div>
+                <Text size="sm" fw={600} c="#f3f4f6">Retro Cockpit Terminal FX</Text>
+                <Text size="xs" c="dimmed">Optional Jura font, RGB contrast tint &amp; scanlines</Text>
+              </div>
+              <Switch
+                color="green"
+                checked={cockpitTheme.surfaceMode === "terminal"}
+                onChange={(e) =>
+                  handleChangeCockpitTheme({
+                    ...cockpitTheme,
+                    surfaceMode: e.currentTarget.checked ? "terminal" : "obsidian",
+                    crtScanlines: e.currentTarget.checked,
+                    crtTextGlow: e.currentTarget.checked,
+                  })
+                }
+              />
+            </Group>
+          </Stack>
+
+          <Text size="xs" c="dimmed">
+            You can change any of this later in Settings and Accounts &amp; Sync.
+          </Text>
+
+          <Group justify="space-between" pt="xs">
+            <Button
+              variant="default"
+              size="xs"
+              onClick={() => {
+                dismissWelcome();
+                setSection("integrations");
+              }}
+            >
+              Connect EDSM or Inara
+            </Button>
+            <Button
+              color="brand"
+              c="#0b0c0f"
+              fw={700}
+              size="sm"
+              onClick={dismissWelcome}
+            >
+              Let&apos;s fly
+            </Button>
+          </Group>
+        </Stack>
+      </Modal>
 
       {/* Slide-Over Event Detail Drawer */}
       <Drawer

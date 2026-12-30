@@ -6,42 +6,39 @@
 }
 
 :root {
-  --color-primary-r: 250;
-  --color-primary-g: 150;
-  --color-primary-b: 0;
-  --color-primary-dark-modifier: 200;
-  --color-primary-dark-r: 50;
+  --color-primary-r: 245;
+  --color-primary-g: 158;
+  --color-primary-b: 11;
+  --color-primary-dark-modifier: 205;
+  --color-primary-dark-r: 40;
   --color-primary-dark-g: 0;
   --color-primary-dark-b: 0;
 
-  --color-secondary-r: 20;
-  --color-secondary-g: 245;
-  --color-secondary-b: 255;
+  --color-secondary-r: 34;
+  --color-secondary-g: 197;
+  --color-secondary-b: 94;
   --color-secondary-dark-modifier: 200;
   --color-secondary-dark-r: 0;
-  --color-secondary-dark-g: 45;
-  --color-secondary-dark-b: 55;
+  --color-secondary-dark-g: 0;
+  --color-secondary-dark-b: 0;
 
-  --color-primary: rgb(250, 150, 0);
-  --color-primary-dark: rgb(50, 0, 0);
-  --color-secondary: rgb(20, 245, 255);
-  --color-secondary-dark: rgb(0, 45, 55);
-  --color-danger: rgb(252, 72, 72);
-  --color-success: rgb(77, 255, 201);
-  --color-info: rgb(206, 237, 255);
+  --color-primary: rgb(245, 158, 11);
+  --color-primary-dark: rgb(40, 0, 0);
+  --color-secondary: rgb(34, 197, 94);
+  --color-secondary-dark: rgb(0, 30, 15);
 
   --text-shift-left-color: rgba(0, 128, 0, 0.45);
   --text-shift-right-color: rgba(255, 0, 0, 0.45);
 
-  --gv-canvas: #050200;
-  --gv-card: rgba(50, 0, 0, 0.52);
-  --gv-header: rgba(25, 0, 0, 0.92);
-  --gv-sidebar: rgba(20, 0, 0, 0.96);
-  --gv-sidebar-text: #fa9600;
-  --gv-sidebar-muted: rgba(250, 150, 0, 0.62);
-  --gv-sidebar-active: rgba(250, 150, 0, 0.18);
-  --gv-border: rgba(250, 150, 0, 0.36);
-  --gv-brand: #fa9600;
+  --gv-canvas: #0d0e11;
+  --gv-card: #16181d;
+  --gv-header: #111317;
+  --gv-sidebar: #111317;
+  --gv-sidebar-text: #d1d5db;
+  --gv-sidebar-muted: #6b7280;
+  --gv-sidebar-active: rgba(255, 255, 255, 0.07);
+  --gv-border: rgba(255, 255, 255, 0.08);
+  --gv-brand: #f59e0b;
 }
 
 html,
@@ -50,20 +47,13 @@ body,
   height: 100%;
   margin: 0;
   padding: 0;
-  background-color: #000000;
-  color: var(--color-info);
-  font-family: "Jura", -apple-system, BlinkMacSystemFont, sans-serif;
+  background-color: var(--gv-canvas);
+  color: #e5e7eb;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
-::selection {
-  background: var(--color-secondary-dark);
-  color: var(--color-secondary);
-  text-shadow: 0 0 6px var(--color-secondary);
-}
-
-/* Optional CRT scanlines + vignette overlay (exact cockpit terminal FX) */
+/* Optional CRT scanlines + vignette overlay (only when enabled) */
 html[data-fx-crt="true"] body::before {
   content: " ";
   display: block;
@@ -87,41 +77,33 @@ html[data-fx-crt="true"] body::after {
   pointer-events: none;
 }
 
-/* Optional Chromatic Holographic Text Glow */
 html[data-fx-crt-text="true"] h1,
 html[data-fx-crt-text="true"] h2,
 html[data-fx-crt-text="true"] h3,
-html[data-fx-crt-text="true"] h4,
-html[data-fx-crt-text="true"] h5,
-html[data-fx-crt-text="true"] .gv-nav-btn[data-active="true"] {
+html[data-fx-crt-text="true"] h4 {
   text-shadow:
     1px 0 1px var(--text-shift-right-color),
     -1px 0 1px var(--text-shift-left-color),
     0 0 10px rgba(var(--color-primary-r), var(--color-primary-g), var(--color-primary-b), 0.35);
 }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
+html[data-surface-mode="terminal"] h1,
+html[data-surface-mode="terminal"] h2,
+html[data-surface-mode="terminal"] h3,
+html[data-surface-mode="terminal"] h4 {
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--color-primary);
 }
 
 .gv-shell-main {
-  background:
-    radial-gradient(circle at top right, rgba(var(--color-primary-r), var(--color-primary-g), var(--color-primary-b), 0.09), transparent 55%),
-    linear-gradient(180deg, var(--gv-canvas) 0%, #000000 100%);
+  background-color: var(--gv-canvas);
   min-height: 100vh;
 }
 
 .gv-shell-header {
   background-color: var(--gv-header) !important;
   border-bottom: 1px solid var(--gv-border) !important;
-  box-shadow: 0 2px 14px rgba(var(--color-primary-r), var(--color-primary-g), var(--color-primary-b), 0.14);
 }
 
 .gv-shell-navbar {
@@ -131,60 +113,67 @@ h6 {
 }
 
 .gv-card {
-  background: var(--gv-card) !important;
+  background-color: var(--gv-card) !important;
   border: 1px solid var(--gv-border) !important;
-  box-shadow:
-    inset 0 0 22px rgba(var(--color-primary-r), var(--color-primary-g), var(--color-primary-b), 0.05),
-    0 0 14px rgba(0, 0, 0, 0.45);
-  backdrop-filter: blur(4px);
 }
 
 .gv-nav-btn {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
+  gap: 0.65rem;
   width: 100%;
-  padding: 0.56rem 0.85rem;
-  border-radius: 2px;
+  padding: 0.46rem 0.72rem;
+  border-radius: 7px;
   border: 1px solid transparent;
-  border-left: 3px solid transparent;
   background: transparent;
   color: var(--gv-sidebar-text);
   cursor: pointer;
-  font-family: "Jura", sans-serif;
-  font-size: 0.92rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.86rem;
+  font-weight: 500;
   text-align: left;
-  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.gv-nav-btn svg {
+  color: var(--color-primary);
+  opacity: 0.88;
+  flex-shrink: 0;
 }
 
 .gv-nav-btn:hover {
-  background-color: rgba(var(--color-primary-r), var(--color-primary-g), var(--color-primary-b), 0.11);
-  border-color: rgba(var(--color-primary-r), var(--color-primary-g), var(--color-primary-b), 0.3);
-  color: var(--color-secondary);
+  background-color: rgba(255, 255, 255, 0.05);
+  color: #ffffff;
 }
 
 .gv-nav-btn[data-active="true"] {
   background-color: var(--gv-sidebar-active);
-  border-color: var(--gv-border);
-  border-left-color: var(--color-primary);
   color: #ffffff;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .gv-nav-section-label {
-  font-size: 0.72rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
+  font-size: 0.68rem;
+  letter-spacing: 0.06em;
   color: var(--gv-sidebar-muted);
-  padding: 0.5rem 0.85rem 0.25rem;
-  font-weight: 700;
+  padding: 0.65rem 0.72rem 0.2rem;
+  font-weight: 600;
 }
 
 .gv-mono {
   font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.gv-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.24rem 0.65rem;
+  border-radius: 999px;
+  background: #1a1c22;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  font-size: 0.78rem;
+  font-weight: 600;
 }
 
 .gv-history-row {
@@ -194,55 +183,53 @@ h6 {
 }
 
 .gv-history-row:hover {
-  background-color: rgba(var(--color-secondary-r), var(--color-secondary-g), var(--color-secondary-b), 0.1);
+  background-color: rgba(255, 255, 255, 0.04);
 }
 
-/* Preview buttons in Theme Studio */
 .gv-preview-btn {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.45rem 0.9rem;
-  font-family: "Jura", sans-serif;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  border-radius: 2px;
+  padding: 0.4rem 0.85rem;
+  font-weight: 600;
+  border-radius: 6px;
   border: 1px solid var(--color-primary);
-  background: var(--color-primary-dark);
+  background: rgba(var(--color-primary-r), var(--color-primary-g), var(--color-primary-b), 0.12);
   color: var(--color-primary);
+  font-size: 0.8rem;
 }
 
 .gv-preview-btn--active {
   background: var(--color-primary);
-  color: #000000;
-  box-shadow: 0 0 12px rgba(var(--color-primary-r), var(--color-primary-g), var(--color-primary-b), 0.55);
+  color: #0b0c0f;
 }
 
 .gv-preview-btn--secondary {
   border-color: var(--color-secondary);
-  background: var(--color-secondary-dark);
+  background: rgba(var(--color-secondary-r), var(--color-secondary-g), var(--color-secondary-b), 0.12);
   color: var(--color-secondary);
 }
 
 .gv-preview-btn--secondary-active {
   border-color: var(--color-secondary);
   background: var(--color-secondary);
-  color: #000000;
-  box-shadow: 0 0 12px rgba(var(--color-secondary-r), var(--color-secondary-g), var(--color-secondary-b), 0.55);
+  color: #0b0c0f;
 }
 
-/* Glowing Cockpit Scrollbars */
 ::-webkit-scrollbar {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: rgba(var(--color-primary-dark-r), var(--color-primary-dark-g), var(--color-primary-dark-b), 0.35);
+  background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-primary);
-  box-shadow: 0 0 8px var(--color-primary);
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.26);
 }
