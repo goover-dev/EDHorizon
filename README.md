@@ -1,0 +1,55 @@
+<div align="center">
+
+<img src=".github/assets/social-banner.png" width="100%" alt="EDHorizon Social Banner" />
+
+# EDHorizon
+
+**A modern, fast, clarity-first Elite Dangerous desktop companion built with Tauri v2, Rust, SQLite (WAL), and Mantine UI.**
+
+[![CI](https://img.shields.io/github/actions/workflow/status/goover-dev/EDHorizon/ci.yml?label=CI)](https://github.com/goover-dev/EDHorizon/actions)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
+[![Support](https://img.shields.io/badge/Support-Ko--fi-ff69b4.svg)](https://donate.goover.dev)
+
+</div>
+
+---
+
+## Why I Built EDHorizon
+
+Existing Elite Dangerous desktop companions are feature-rich, but often suffer from legacy WinForms theming, cluttered multi-level tab hierarchies, and high memory footprints. I built **EDHorizon** from the ground up with a focus on speed, readability, and clean semantic theming:
+
+- **Native Rust Core + SQLite (WAL):** Parses Elite Dangerous `Journal.*.log`, `Status.json`, and `NavRoute.json` incrementally in milliseconds with minimal background RAM usage.
+- **Clarity-First Cockpit & History:** Clean 6-section sidebar, live telemetry (Pips, Fuel, Cargo, Ship Flags, Active Route), virtualized Travel History table, slide-over JSON inspector, and `Ctrl+K` Command Palette.
+- **Exploration & Exobiology Workspace:** Sortable TanStack Table of scanned system bodies, high-value highlights (ELW, WW, AW, Terraformables), FSS/DSS mapping progress, Odyssey cartographic payout estimator, and 3-sample Exobiology tracker.
+- **Galaxy Map, Expeditions & Captain's Log:** Hardware-accelerated Three.js 3D Galaxy Map & 2D sector projection of your travel path, custom multi-waypoint expeditions with 1-click system copy, personal Captain's Log diary, System/Surface Bookmarks, rare-body discovery highlights, and native Rust BMP → PNG screenshot converter.
+- **Fleet, Materials & Engineering:** Ship hangar with slide-over module/engineering loadout drawer, sortable Raw/Manufactured/Encoded/Odyssey material inventory, engineer unlock progress, and interactive shopping list synced against live stock.
+- **Engineering Blueprints, Synthesis, Station & Mining:** Live-checked ship & Odyssey blueprint recipes with 1-click Shopping List pinning, Synthesis craft counts, official Material Trader calculator, live docked Station Market/Outfitting/Shipyard reader, and Mining Prospector & Refined tons log.
+- **Overlays, Voice, Web Companion & Tools:** Transparent click-through Tauri v2 HUD overlay, local TTS voice callouts, opt-in token-protected local Web/Tablet companion dashboard, Elite `.binds` XML keybindings reference viewer, and 1-click CSV/JSON exports.
+- **Operations & Command:** Active/completed missions with Massacre stack calculator, full financial ledger with income/expense flow, Fleet Carrier telemetry & tritium tracker, System Colonisation construction depots, Powerplay 2.0 & faction reputation, and Odyssey suits/weapons gear overview.
+- **Sync & Community APIs (EDDN, EDSM, Inara, Spansh):** Live sanitized EDDN journal uploads with SHA-256 anonymized uploader IDs, EDSM commander verification & galaxy system lookup, Inara API v1 commander sync, Spansh Neutron Highway route plotter, OS Credential Manager secret storage, and live sync activity log.
+- **Theme Studio & True UI Scaling:** 8 curated semantic themes (*Aegean Azure*, *Elite Amber HUD*, *gOOvER.dev Signature*, *Imperial Cyan*, *Tactical Night Vision*, *Nordic Forest*, *Holo Bridge Console*, *Orbital Telemetry*), Light/Dark mode, and smooth `85%–130%` scaling.
+- **Security by Design:** Zero open HTTP ports by default, strict Tauri v2 CSP, parameterized SQLite queries, and safe external link handling.
+
+## Development
+
+```powershell
+# Install frontend dependencies
+npm install
+
+# Run desktop app in development mode
+npm run tauri:dev
+
+# Run Rust unit tests
+cd src-tauri && cargo test
+
+# Build production installer
+npm run tauri:build
+```
+
+## Documentation & Credits
+
+- See [CHANGELOG.md](CHANGELOG.md) for release notes.
+- See [CONTRIBUTORS.md](CONTRIBUTORS.md) for contributors.
+- Support my solo open-source work at [donate.goover.dev](https://donate.goover.dev).
+
+*EDHorizon is not affiliated with or endorsed by Frontier Developments plc.*
