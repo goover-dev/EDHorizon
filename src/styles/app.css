@@ -1,0 +1,105 @@
+:root {
+  --gv-canvas: #061926;
+  --gv-card: #0b2538;
+  --gv-header: #081f30;
+  --gv-sidebar: #04111b;
+  --gv-sidebar-text: #e8f6ff;
+  --gv-sidebar-muted: #73a6c7;
+  --gv-sidebar-active: rgba(2, 132, 199, 0.28);
+  --gv-border: #163b57;
+  --gv-brand: #1497f0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--gv-canvas);
+}
+
+.gv-shell-main {
+  background-color: var(--gv-canvas);
+  min-height: 100vh;
+}
+
+.gv-shell-header {
+  background-color: var(--gv-header) !important;
+  border-bottom: 1px solid var(--gv-border) !important;
+}
+
+.gv-shell-navbar {
+  background-color: var(--gv-sidebar) !important;
+  border-right: 1px solid var(--gv-border) !important;
+  color: var(--gv-sidebar-text);
+}
+
+.gv-card {
+  background-color: var(--gv-card) !important;
+  border: 1px solid var(--gv-border) !important;
+}
+
+.gv-nav-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  width: 100%;
+  padding: 0.62rem 0.85rem;
+  border-radius: 0.5rem;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--gv-sidebar-text);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  text-align: left;
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.gv-nav-btn:hover {
+  background-color: rgba(255, 255, 255, 0.06);
+}
+
+.gv-nav-btn[data-active="true"] {
+  background-color: var(--gv-sidebar-active);
+  border-color: rgba(255, 255, 255, 0.14);
+  font-weight: 600;
+}
+
+.gv-nav-section-label {
+  font-size: 0.7rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--gv-sidebar-muted);
+  padding: 0.5rem 0.85rem 0.25rem;
+  font-weight: 600;
+}
+
+.gv-mono {
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+.gv-history-row {
+  cursor: pointer;
+  border-bottom: 1px solid var(--gv-border);
+  transition: background-color 100ms ease;
+}
+
+.gv-history-row:hover {
+  background-color: var(--gv-sidebar-active);
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--gv-border);
+  border-radius: 4px;
+}
