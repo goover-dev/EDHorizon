@@ -222,6 +222,7 @@ export function App() {
   }, [loadBootstrap]);
 
   useEffect(() => {
+    let cancelled = false;
     let unsub: (() => void) | undefined;
     subscribeLiveUpdates({
       onStatus: (status) => {
@@ -234,24 +235,24 @@ export function App() {
           navigator.clipboard.writeText(nextSys).catch(() => {});
         }
       },
-      onJournal: (added) => {
+      onJournal: () => {
+        // Silently refresh state on live journal writes — no toast spam
         setRefreshToken((t) => t + 1);
         loadBootstrap(activeCommanderId);
-        notifications.show({
-          color: "brand",
-          title: "Journal Updated",
-          message: `${added} new Elite Dangerous event${added === 1 ? "" : "s"} indexed`,
-          autoClose: 2500,
-        });
       },
     }).then((fn) => {
-      unsub = fn;
+      if (cancelled) {
+        fn();
+      } else {
+        unsub = fn;
+      }
     });
 
     return () => {
+      cancelled = true;
       unsub?.();
     };
-  }, [activeCommanderId, loadBootstrap]);
+  }, [activeCommanderId, loadBootstrap, autoCopyNextHop]);
 
   const handleChangeCockpitTheme = (cfg: CockpitThemeConfig) => {
     setCockpitTheme(cfg);
