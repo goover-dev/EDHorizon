@@ -41,8 +41,8 @@ use tauri::{Emitter, Manager, RunEvent, WebviewUrl, WebviewWindowBuilder};
 pub fn run() {
     let app_data_dir = dirs::data_local_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("EDHorizon");
-    let db_path = app_data_dir.join("edhorizon.db");
+        .join("ELITESTARLOG");
+    let db_path = app_data_dir.join("elitestarlog.db");
 
     let mut database = Database::open(&db_path).expect("Failed to initialize SQLite database");
 
@@ -128,7 +128,7 @@ pub fn run() {
                 let _ = main_win.set_focus();
             } else {
                 let _ = WebviewWindowBuilder::new(app, "main", WebviewUrl::default())
-                    .title("EDHorizon — Elite Dangerous Companion")
+                    .title("ELITESTARLOG — Elite Dangerous Companion")
                     .inner_size(1380.0, 880.0)
                     .min_inner_size(1024.0, 680.0)
                     .on_navigation(|url| {
@@ -189,15 +189,15 @@ pub fn run() {
                                     };
                                     if name == "Status.json" {
                                         let status = read_live_status(&watched_dir);
-                                        let _ = handle.emit("edhorizon:status-update", &status);
+                                        let _ = handle.emit("elitestarlog:status-update", &status);
                                     } else if name == "NavRoute.json" {
                                         let route = read_nav_route(&watched_dir);
-                                        let _ = handle.emit("edhorizon:route-update", &route);
+                                        let _ = handle.emit("elitestarlog:route-update", &route);
                                     } else if name.starts_with("Journal.") && name.ends_with(".log") {
                                         let eddn_dispatch = if let Ok(mut db) = db_for_watcher.lock() {
                                             if let Ok(added) = sync_single_journal_file(&mut db, &path) {
                                                 if added > 0 {
-                                                    let _ = handle.emit("edhorizon:journal-update", added);
+                                                    let _ = handle.emit("elitestarlog:journal-update", added);
                                                     let cfg = load_sync_config(&db);
                                                     if cfg.eddn_enabled {
                                                         db.get_latest_eddn_events(added.min(10) as i64)
@@ -258,7 +258,7 @@ pub fn run() {
             Ok(())
         })
         .build(tauri::generate_context!())
-        .expect("Error while building EDHorizon Tauri application");
+        .expect("Error while building ELITESTARLOG Tauri application");
 
     app.run(move |_app_handle, event| {
         if let RunEvent::Exit = event {

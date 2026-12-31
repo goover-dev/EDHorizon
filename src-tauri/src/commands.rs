@@ -270,7 +270,7 @@ pub fn set_discord_rpc_cmd(
                 format!("CMDR {} • {}", c.name, if c.ship_type.is_empty() { "In Space" } else { &c.ship_type }),
                 format!("System: {}", if c.last_system.is_empty() { "Unknown" } else { &c.last_system }),
             ),
-            None => ("EDHorizon".to_string(), "Standby".to_string()),
+            None => ("ELITESTARLOG".to_string(), "Standby".to_string()),
         }
     };
     Ok(set_discord_rpc(&state.discord_rpc, enabled, &details, &state_line))
@@ -523,7 +523,7 @@ pub fn test_sync_provider(
                         c.name.clone()
                     }
                 })
-                .unwrap_or_else(|| "EDHorizon".to_string());
+                .unwrap_or_else(|| "ELITESTARLOG".to_string());
             test_eddn_connection(&uploader, cfg.eddn_anonymize_uploader)
         }
         "edsm" => {

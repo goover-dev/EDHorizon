@@ -8,12 +8,12 @@ use sha2::{Digest, Sha256};
 use std::time::Duration;
 use url::Url;
 
-const KEYRING_SERVICE: &str = "EDHorizon";
+const KEYRING_SERVICE: &str = "ELITESTARLOG";
 const KEY_EDSM_API: &str = "edsm_api_key";
 const KEY_INARA_API: &str = "inara_api_key";
 const KEY_EDDATA_API: &str = "eddata_api_key";
 
-const SOFTWARE_NAME: &str = "EDHorizon";
+const SOFTWARE_NAME: &str = "ELITESTARLOG";
 const SOFTWARE_VERSION: &str = env!("CARGO_PKG_VERSION");
 
 const EDDN_UPLOAD_URL: &str = "https://eddn.edcd.io:4430/upload/";
@@ -240,7 +240,7 @@ fn build_http_client() -> Result<Client, String> {
 
 pub fn compute_uploader_id(raw_id: &str, anonymize: bool) -> String {
     let base = if raw_id.trim().is_empty() {
-        "EDHorizon-CMDR"
+        "elitestarlog-CMDR"
     } else {
         raw_id.trim()
     };
@@ -248,7 +248,7 @@ pub fn compute_uploader_id(raw_id: &str, anonymize: bool) -> String {
         return base.to_string();
     }
     let mut hasher = Sha256::new();
-    hasher.update(b"edhorizon-eddn-v1:");
+    hasher.update(b"elitestarlog-eddn-v1:");
     hasher.update(base.as_bytes());
     let digest = hex::encode(hasher.finalize());
     digest[..32].to_string()

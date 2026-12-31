@@ -1,13 +1,13 @@
 [package]
-name = "edhorizon"
+name = "elitestarlog"
 version = "0.1.0"
-description = "EDHorizon — Modern Elite Dangerous Desktop Companion"
+description = "ELITESTARLOG — Modern Elite Dangerous Desktop Companion"
 authors = ["gOOvER"]
 license = "Apache-2.0"
 edition = "2021"
 
 [lib]
-name = "edhorizon_lib"
+name = "elitestarlog_lib"
 crate-type = ["staticlib", "cdylib", "rlib"]
 
 [build-dependencies]

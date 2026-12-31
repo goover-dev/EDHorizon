@@ -45,7 +45,7 @@ export function HudOverlayView() {
       <Stack gap={6}>
         <Group justify="space-between" wrap="nowrap">
           <Text size="xs" fw={700} c="#00a2ff" className="gv-mono">
-            EDHORIZON HUD
+            ELITESTARLOG HUD
           </Text>
           <Group gap={4}>
             {live?.lowFuel && (

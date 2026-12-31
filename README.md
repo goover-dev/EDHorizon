@@ -1,12 +1,12 @@
 <div align="center">
 
-<img src=".github/assets/social-banner.png" width="100%" alt="EDHorizon Social Banner" />
+<img src=".github/assets/social-banner.png" width="100%" alt="ELITESTARLOG Social Banner" />
 
-# EDHorizon
+# ELITESTARLOG
 
-**A modern, fast, clarity-first Elite Dangerous desktop companion built with Tauri v2, Rust, SQLite (WAL), and Mantine UI.**
+**A complete, modern Elite Dangerous Logbook & Galactic Compendium built with Tauri v2, Rust, SQLite (WAL), and Mantine UI.**
 
-[![CI](https://img.shields.io/github/actions/workflow/status/goover-dev/EDHorizon/ci.yml?label=CI)](https://github.com/goover-dev/EDHorizon/actions)
+[![CI](https://img.shields.io/github/actions/workflow/status/goover-dev/ELITESTARLOG/ci.yml?label=CI)](https://github.com/goover-dev/ELITESTARLOG/actions)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
 [![Support](https://img.shields.io/badge/Support-Ko--fi-ff69b4.svg)](https://donate.goover.dev)
 
@@ -14,9 +14,9 @@
 
 ---
 
-## Why I Built EDHorizon
+## Why I Built ELITESTARLOG
 
-Existing Elite Dangerous desktop companions are feature-rich, but often suffer from legacy WinForms theming, cluttered multi-level tab hierarchies, and high memory footprints. I built **EDHorizon** from the ground up with a focus on speed, readability, and clean semantic theming:
+Existing Elite Dangerous desktop companions are feature-rich, but often suffer from legacy WinForms theming, cluttered multi-level tab hierarchies, and high memory footprints. I built **ELITESTARLOG** from the ground up with a focus on speed, readability, and clean semantic theming:
 
 - **Native Rust Core + SQLite (WAL):** Parses Elite Dangerous `Journal.*.log`, `Status.json`, and `NavRoute.json` incrementally in milliseconds with minimal background RAM usage.
 - **Clarity-First Cockpit & History:** Clean 6-section sidebar, live telemetry (Pips, Fuel, Cargo, Ship Flags, Active Route), virtualized Travel History table, slide-over JSON inspector, and `Ctrl+K` Command Palette.
@@ -53,4 +53,4 @@ npm run tauri:build
 - See [CONTRIBUTORS.md](CONTRIBUTORS.md) for contributors.
 - Support my solo open-source work at [donate.goover.dev](https://donate.goover.dev).
 
-*EDHorizon is not affiliated with or endorsed by Frontier Developments plc.*
+*ELITESTARLOG is not affiliated with or endorsed by Frontier Developments plc.*

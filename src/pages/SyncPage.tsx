@@ -347,7 +347,7 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
             </Badge>
           </Group>
           <Text size="sm" c="dimmed">
-            Connect EDHorizon to EDDN, EDSM, Inara, and Spansh with OS-vaulted credentials and live activity logs.
+            Connect ELITESTARLOG to EDDN, EDSM, Inara, and Spansh with OS-vaulted credentials and live activity logs.
           </Text>
         </div>
 
@@ -723,7 +723,7 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
 
                     <Switch
                       label="Enable Spansh Neutron Router"
-                      description="Calculates high-efficiency supercharged neutron star routes directly inside EDHorizon."
+                      description="Calculates high-efficiency supercharged neutron star routes directly inside ELITESTARLOG."
                       checked={config.spanshEnabled}
                       onChange={(e) =>
                         setConfig((c) => ({ ...c, spanshEnabled: e.currentTarget.checked }))

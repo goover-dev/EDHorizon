@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use std::time::Duration;
 
-const KEYRING_SERVICE: &str = "EDHorizon";
+const KEYRING_SERVICE: &str = "ELITESTARLOG";
 const KEY_GEMINI_API: &str = "gemini_api_key";
 
 const ALLOWED_MODELS: &[&str] = &[
@@ -116,7 +116,7 @@ pub fn synthesize_gemini_tts(
     let client = Client::builder()
         .timeout(Duration::from_secs(20))
         .redirect(Policy::none())
-        .user_agent(concat!("EDHorizon/", env!("CARGO_PKG_VERSION")))
+        .user_agent(concat!("ELITESTARLOG/", env!("CARGO_PKG_VERSION")))
         .build()
         .map_err(|e| format!("HTTP client error: {e}"))?;
 

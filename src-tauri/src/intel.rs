@@ -9,13 +9,13 @@ use std::sync::Mutex;
 use std::time::Duration;
 use url::Url;
 
-const SOFTWARE_USER_AGENT: &str = concat!("EDHorizon/", env!("CARGO_PKG_VERSION"));
+const SOFTWARE_USER_AGENT: &str = concat!("ELITESTARLOG/", env!("CARGO_PKG_VERSION"));
 const EDSM_SYSTEMS_URL: &str = "https://www.edsm.net/api-v1/systems";
 const ELITEBGS_TICKS_URL: &str = "https://elitebgs.app/api/ebgs/v5/ticks";
 const EDDATA_NEWS_URL: &str = "https://api.eddata.app/v2/news/galnet";
 const EDDATA_TRADES_URL: &str = "https://api.eddata.app/v2/trade/loops";
 const GITHUB_LATEST_RELEASE_URL: &str =
-    "https://api.github.com/repos/goover-dev/EDHorizon/releases/latest";
+    "https://api.github.com/repos/goover-dev/ELITESTARLOG/releases/latest";
 const DEFAULT_DISCORD_APP_ID: &str = "1323456789012345678";
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -667,7 +667,7 @@ pub fn check_github_updates() -> Result<UpdateCheckResult, String> {
             current_version: current.clone(),
             latest_version: current,
             update_available: false,
-            release_url: "https://github.com/goover-dev/EDHorizon/releases".to_string(),
+            release_url: "https://github.com/goover-dev/ELITESTARLOG/releases".to_string(),
         });
     }
 
@@ -682,7 +682,7 @@ pub fn check_github_updates() -> Result<UpdateCheckResult, String> {
     let release_url = v
         .get("html_url")
         .and_then(Value::as_str)
-        .unwrap_or("https://github.com/goover-dev/EDHorizon/releases")
+        .unwrap_or("https://github.com/goover-dev/ELITESTARLOG/releases")
         .to_string();
 
     Ok(UpdateCheckResult {

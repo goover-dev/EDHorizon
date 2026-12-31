@@ -1,8 +1,8 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "EDHorizon",
+  "productName": "EliteStarLog",
   "version": "0.1.0",
-  "identifier": "dev.goover.edhorizon",
+  "identifier": "dev.goover.elitestarlog",
   "build": {
     "beforeDevCommand": "npm run dev",
     "devUrl": "http://localhost:1420",

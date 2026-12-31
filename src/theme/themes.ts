@@ -268,7 +268,7 @@ export function applyCockpitTheme(cfg: CockpitThemeConfig, uiScalePercent: numbe
 export function loadLocalCockpitTheme(): CockpitThemeConfig {
   if (typeof window === "undefined") return DEFAULT_COCKPIT_THEME;
   try {
-    const raw = window.localStorage.getItem("edhorizon-cockpit-theme-v2");
+    const raw = window.localStorage.getItem("elitestarlog-cockpit-theme-v2");
     if (!raw) return DEFAULT_COCKPIT_THEME;
     const parsed = JSON.parse(raw) as Partial<CockpitThemeConfig>;
     return {
@@ -301,7 +301,7 @@ export function loadLocalCockpitTheme(): CockpitThemeConfig {
 export function saveLocalCockpitTheme(cfg: CockpitThemeConfig): void {
   if (typeof window === "undefined") return;
   try {
-    window.localStorage.setItem("edhorizon-cockpit-theme-v2", JSON.stringify(cfg));
+    window.localStorage.setItem("elitestarlog-cockpit-theme-v2", JSON.stringify(cfg));
   } catch {
     // ignore
   }

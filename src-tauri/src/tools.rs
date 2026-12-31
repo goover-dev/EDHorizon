@@ -64,7 +64,7 @@ fn generate_token() -> String {
         .unwrap_or(0);
     let pid = std::process::id();
     let mut hasher = Sha256::new();
-    hasher.update(format!("edhorizon-web-{nanos}-{pid}").as_bytes());
+    hasher.update(format!("elitestarlog-web-{nanos}-{pid}").as_bytes());
     hex::encode(hasher.finalize())[..24].to_string()
 }
 
@@ -85,7 +85,7 @@ pub fn toggle_hud_overlay(
 
     let url = WebviewUrl::App(PathBuf::from(format!("index.html?overlay=1&mode={safe_mode}")));
     let win = WebviewWindowBuilder::new(app, "hud-overlay", url)
-        .title("EDHorizon HUD Overlay")
+        .title("ELITESTARLOG HUD Overlay")
         .inner_size(420.0, 210.0)
         .position(24.0, 24.0)
         .decorations(false)
@@ -237,7 +237,7 @@ pub fn export_commander_data(
 ) -> Result<String, String> {
     let export_dir = dirs::document_dir()
         .unwrap_or_else(|| PathBuf::from("."))
-        .join("EDHorizon-Exports");
+        .join("elitestarlog-Exports");
     fs::create_dir_all(&export_dir).map_err(|e| format!("Failed to create export folder: {e}"))?;
 
     let ts = chrono::Utc::now().format("%Y%m%d-%H%M%S");
@@ -246,7 +246,7 @@ pub fn export_commander_data(
         "history" | "exploration" | "ledger" | "fleet" => kind,
         _ => return Err("Unsupported export dataset".to_string()),
     };
-    let out_path = export_dir.join(format!("edhorizon-{safe_kind}-{ts}.{ext}"));
+    let out_path = export_dir.join(format!("elitestarlog-{safe_kind}-{ts}.{ext}"));
 
     let content = match safe_kind {
         "history" => {
@@ -473,11 +473,11 @@ pub fn start_web_companion(
                         let html = format!(
                             r#"<!doctype html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EDHorizon Web Companion</title>
+<title>ELITESTARLOG Web Companion</title>
 <style>body{{margin:0;padding:20px;background:#070b12;color:#d8e9fa;font-family:system-ui,sans-serif}}
 .card{{background:#111824;border:1px solid #223045;border-radius:10px;padding:16px;margin-bottom:14px}}
 .mono{{font-family:ui-monospace,monospace}}h1{{margin:0 0 12px;color:#00a2ff;font-size:1.3rem}}</style></head>
-<body><h1>EDHorizon — Live Tablet Companion</h1>
+<body><h1>ELITESTARLOG — Live Tablet Companion</h1>
 <div id="root" class="card">Loading live telemetry...</div>
 <script>
 const tok = {tok_json};

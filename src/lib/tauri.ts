@@ -337,17 +337,17 @@ export async function subscribeLiveUpdates(handlers: {
 
   if (handlers.onStatus) {
     unlisteners.push(
-      await listen<LiveStatus>("edhorizon:status-update", (e) => handlers.onStatus?.(e.payload))
+      await listen<LiveStatus>("elitestarlog:status-update", (e) => handlers.onStatus?.(e.payload))
     );
   }
   if (handlers.onRoute) {
     unlisteners.push(
-      await listen<NavRouteData>("edhorizon:route-update", (e) => handlers.onRoute?.(e.payload))
+      await listen<NavRouteData>("elitestarlog:route-update", (e) => handlers.onRoute?.(e.payload))
     );
   }
   if (handlers.onJournal) {
     unlisteners.push(
-      await listen<number>("edhorizon:journal-update", (e) => handlers.onJournal?.(e.payload))
+      await listen<number>("elitestarlog:journal-update", (e) => handlers.onJournal?.(e.payload))
     );
   }
 

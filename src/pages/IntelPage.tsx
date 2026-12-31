@@ -656,9 +656,9 @@ export function IntelPage({
 
             <Card className="gv-card" padding="lg" radius="md">
               <Stack gap="sm">
-                <Title order={4}>EDHorizon Updates (GitHub Releases)</Title>
+                <Title order={4}>ELITESTARLOG Updates (GitHub Releases)</Title>
                 <Text size="xs" c="dimmed">
-                  Check <strong>goover-dev/EDHorizon</strong> for newer standalone releases.
+                  Check <strong>goover-dev/ELITESTARLOG</strong> for newer standalone releases.
                 </Text>
                 <Group gap="xs">
                   <Button size="xs" loading={checkingUpdate} onClick={handleCheckUpdates}>
@@ -670,7 +670,7 @@ export function IntelPage({
                     rightSection={<ExternalLink size={13} />}
                     onClick={() =>
                       openExternalUrl(
-                        updateInfo?.releaseUrl || "https://github.com/goover-dev/EDHorizon/releases"
+                        updateInfo?.releaseUrl || "https://github.com/goover-dev/ELITESTARLOG/releases"
                       )
                     }
                   >

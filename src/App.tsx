@@ -166,13 +166,13 @@ export function App() {
   const [selectedEvent, setSelectedEvent] = useState<JournalEventRecord | null>(null);
   const [welcomeOpen, setWelcomeOpen] = useState<boolean>(() => {
     if (typeof window === "undefined") return false;
-    return window.localStorage.getItem("edhorizon-onboarded-v1") !== "true";
+    return window.localStorage.getItem("elitestarlog-onboarded-v1") !== "true";
   });
 
   const dismissWelcome = () => {
     setWelcomeOpen(false);
     try {
-      window.localStorage.setItem("edhorizon-onboarded-v1", "true");
+      window.localStorage.setItem("elitestarlog-onboarded-v1", "true");
     } catch {
       // ignore
     }
@@ -655,14 +655,14 @@ export function App() {
                 <Group gap="xs" px="xs" py={6} mb={4}>
                   <img
                     src="/logo-icon.png"
-                    alt="EDHorizon"
+                    alt="ELITESTARLOG"
                     width={28}
                     height={28}
                     style={{ borderRadius: 6 }}
                   />
                   <div>
                     <Text size="sm" fw={700} lh={1.1} c="#f3f4f6">
-                      EDHorizon
+                      ELITESTARLOG
                     </Text>
                     <Text size="xs" c="dimmed" lh={1.1} className="gv-mono">
                       0.1.0
@@ -919,13 +919,13 @@ export function App() {
       >
         <Stack gap="md" p="xs">
           <Group gap="sm">
-            <img src="/logo-icon.png" alt="EDHorizon" width={42} height={42} style={{ borderRadius: 10 }} />
+            <img src="/logo-icon.png" alt="ELITESTARLOG" width={42} height={42} style={{ borderRadius: 10 }} />
             <div>
               <Title order={3} c="#f3f4f6">
-                Welcome to EDHorizon
+                Welcome to ELITESTARLOG
               </Title>
               <Text size="xs" c="dimmed">
-                o7 {activeCommander ? `CMDR ${activeCommander.name}` : "Commander"}. Here&apos;s what EDHorizon indexed.
+                o7 {activeCommander ? `CMDR ${activeCommander.name}` : "Commander"}. Here&apos;s what ELITESTARLOG indexed.
               </Text>
             </div>
           </Group>

@@ -170,7 +170,7 @@ export function SettingsPage({
       <div>
         <Title order={2}>Settings</Title>
         <Text size="sm" c="dimmed">
-          All EDHorizon configuration in one place: Appearance &amp; Themes, Voice &amp; TTS, Journals &amp; Commander Profiles.
+          All ELITESTARLOG configuration in one place: Appearance &amp; Themes, Voice &amp; TTS, Journals &amp; Commander Profiles.
         </Text>
       </div>
 
@@ -497,7 +497,7 @@ export function SettingsPage({
                 </Badge>
               </Group>
               <Text size="xs" c="dimmed" mb="sm">
-                EDHorizon watches this folder in real time and indexes new events incrementally into
+                ELITESTARLOG watches this folder in real time and indexes new events incrementally into
                 a local SQLite (WAL) database.
               </Text>
 
@@ -602,9 +602,9 @@ export function SettingsPage({
             {/* About Card */}
             <Card className="gv-card" padding="lg" radius="sm">
               <Group gap="sm" mb="sm">
-                <img src="/logo-icon.png" alt="EDHorizon" width={36} height={36} style={{ borderRadius: 4 }} />
+                <img src="/logo-icon.png" alt="ELITESTARLOG" width={36} height={36} style={{ borderRadius: 4 }} />
                 <div>
-                  <Title order={4}>EDHorizon</Title>
+                  <Title order={4}>ELITESTARLOG</Title>
                   <Text size="xs" c="dimmed">
                     v0.1.0 · Built by gOOvER · Apache-2.0 License
                   </Text>
@@ -619,7 +619,7 @@ export function SettingsPage({
                   size="xs"
                   variant="light"
                   rightSection={<ExternalLink size={13} />}
-                  onClick={() => openExternalUrl("https://github.com/goover-dev/EDHorizon")}
+                  onClick={() => openExternalUrl("https://github.com/goover-dev/ELITESTARLOG")}
                 >
                   GitHub
                 </Button>
@@ -730,7 +730,7 @@ export function SettingsPage({
                     leftSection={<Volume2 size={15} />}
                     onClick={() =>
                       onSpeakTest(
-                        "EDHorizon telemetry online. Frame shift drive charging. Fly safe, Commander."
+                        "ELITESTARLOG telemetry online. Frame shift drive charging. Fly safe, Commander."
                       )
                     }
                   >
