@@ -756,7 +756,44 @@ export function FleetPage({
               </Card>
             </SimpleGrid>
 
-            <Title order={5}>Installed Modules ({selectedShipModules.length})</Title>
+            <Group justify="space-between" align="center">
+              <Title order={5}>Installed Modules ({selectedShipModules.length})</Title>
+              {selectedShipModules.length > 0 && (
+                <Button
+                  size="xs"
+                  variant="light"
+                  onClick={() => {
+                    const exportJson = JSON.stringify(
+                      {
+                        event: "Loadout",
+                        Ship: selectedShip.shipType,
+                        ShipID: selectedShip.shipId,
+                        ShipName: selectedShip.shipName,
+                        ShipIdent: selectedShip.shipIdent,
+                        HullValue: selectedShip.hullValue,
+                        ModulesValue: selectedShip.modulesValue,
+                        UnladenMass: selectedShip.unladenMass,
+                        CargoCapacity: selectedShip.cargoCapacity,
+                        MaxJumpRange: selectedShip.maxJumpRange,
+                        Rebuy: selectedShip.rebuy,
+                        Modules: selectedShipModules,
+                      },
+                      null,
+                      2
+                    );
+                    navigator.clipboard?.writeText(exportJson).then(() => {
+                      notifications.show({
+                        color: "teal",
+                        title: "Loadout JSON Copied",
+                        message: "Paste directly into Coriolis or EDSY Import.",
+                      });
+                    });
+                  }}
+                >
+                  Copy Coriolis / EDSY JSON
+                </Button>
+              )}
+            </Group>
             {selectedShipModules.length === 0 ? (
               <Text size="sm" c="dimmed">
                 Detailed module list is available once you board this ship in Elite Dangerous

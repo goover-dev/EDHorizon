@@ -26,6 +26,7 @@ import {
 import { Notifications, notifications } from "@mantine/notifications";
 import { Spotlight, spotlight, type SpotlightActionData } from "@mantine/spotlight";
 import {
+  BarChart3,
   Briefcase,
   Check,
   Compass,
@@ -62,6 +63,7 @@ import { HistoryPage } from "./pages/HistoryPage";
 import { IntelPage } from "./pages/IntelPage";
 import { OperationsPage } from "./pages/OperationsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { StatsPage } from "./pages/StatsPage";
 import { SyncPage } from "./pages/SyncPage";
 import { ToolsPage } from "./pages/ToolsPage";
 import {
@@ -157,6 +159,12 @@ export function App() {
   const [geminiModel, setGeminiModel] = useState<string>("gemini-2.5-flash-preview-tts");
   const [voiceRate, setVoiceRate] = useState<number>(1.0);
   const [voiceVolume, setVoiceVolume] = useState<number>(0.85);
+  const [voiceTriggers, setVoiceTriggers] = useState({
+    jump: true,
+    docking: true,
+    exploration: true,
+    warning: true,
+  });
   const [autoCopyNextHop, setAutoCopyNextHop] = useState<boolean>(false);
   const [section, setSection] = useState<NavSection>("cockpit");
   const [bootstrap, setBootstrap] = useState<BootstrapState>(EMPTY_BOOTSTRAP);
@@ -205,6 +213,12 @@ export function App() {
       if (typeof data.settings.geminiModel === "string") setGeminiModel(data.settings.geminiModel);
       if (typeof data.settings.voiceRate === "number") setVoiceRate(data.settings.voiceRate);
       if (typeof data.settings.voiceVolume === "number") setVoiceVolume(data.settings.voiceVolume);
+      if (data.settings.voiceTriggers && typeof data.settings.voiceTriggers === "object") {
+        setVoiceTriggers((prev) => ({
+          ...prev,
+          ...(data.settings.voiceTriggers as Partial<typeof prev>),
+        }));
+      }
       if (typeof data.settings.autoCopyNextHop === "boolean") {
         setAutoCopyNextHop(data.settings.autoCopyNextHop);
       }
@@ -240,6 +254,11 @@ export function App() {
         setRefreshToken((t) => t + 1);
         loadBootstrap(activeCommanderId);
       },
+      onVoiceAlert: (alert) => {
+        if (!voiceEnabled) return;
+        if (!voiceTriggers[alert.category]) return;
+        speakCallout(alert.text, false);
+      },
     }).then((fn) => {
       if (cancelled) {
         fn();
@@ -252,7 +271,7 @@ export function App() {
       cancelled = true;
       unsub?.();
     };
-  }, [activeCommanderId, loadBootstrap, autoCopyNextHop]);
+  }, [activeCommanderId, loadBootstrap, autoCopyNextHop, voiceEnabled, voiceTriggers]);
 
   const handleChangeCockpitTheme = (cfg: CockpitThemeConfig) => {
     setCockpitTheme(cfg);
@@ -347,6 +366,16 @@ export function App() {
   const handleChangeVoiceVolume = (v: number) => {
     setVoiceVolume(v);
     if (isTauriRuntime()) saveAppSetting("voiceVolume", v).catch(() => {});
+  };
+
+  const handleChangeVoiceTriggers = (t: {
+    jump: boolean;
+    docking: boolean;
+    exploration: boolean;
+    warning: boolean;
+  }) => {
+    setVoiceTriggers(t);
+    if (isTauriRuntime()) saveAppSetting("voiceTriggers", t).catch(() => {});
   };
 
   const handleChangeAutoCopyNextHop = (v: boolean) => {
@@ -460,9 +489,16 @@ export function App() {
       {
         id: "nav-operations",
         label: "Operations & Command",
-        description: "Missions, financial ledger, fleet carrier, colonisation, Powerplay & suits",
+        description: "Missions, financial ledger, fleet carrier, colonisation, Powerplay, Combat Log & CGs",
         leftSection: <Briefcase size={18} />,
         onClick: () => setSection("operations"),
+      },
+      {
+        id: "nav-stats",
+        label: "Statistics & Charts",
+        description: "Lifetime Frontier statistics, daily jumps/scans, credit flow & income breakdown",
+        leftSection: <BarChart3 size={18} />,
+        onClick: () => setSection("stats"),
       },
       {
         id: "nav-intel",
@@ -739,6 +775,14 @@ export function App() {
                   <Radar size={16} />
                   <span>Intel &amp; BGS</span>
                 </button>
+                <button
+                  className="gv-nav-btn"
+                  data-active={section === "stats"}
+                  onClick={() => setSection("stats")}
+                >
+                  <BarChart3 size={16} />
+                  <span>Statistics</span>
+                </button>
 
                 <div className="gv-nav-section-label">System</div>
                 <button
@@ -855,6 +899,12 @@ export function App() {
               rescanning={rescanning}
             />
           )}
+          {section === "stats" && (
+            <StatsPage
+              commanderId={activeCommander?.id ?? null}
+              refreshToken={refreshToken}
+            />
+          )}
           {section === "intel" && (
             <IntelPage
               commander={activeCommander}
@@ -884,6 +934,7 @@ export function App() {
               geminiModel={geminiModel}
               voiceRate={voiceRate}
               voiceVolume={voiceVolume}
+              voiceTriggers={voiceTriggers}
               onChangeCockpitTheme={handleChangeCockpitTheme}
               onChangeUiScale={handleChangeUiScale}
               onChangeJournalDir={handleChangeJournalDir}
@@ -896,6 +947,7 @@ export function App() {
               onChangeGeminiModel={handleChangeGeminiModel}
               onChangeVoiceRate={handleChangeVoiceRate}
               onChangeVoiceVolume={handleChangeVoiceVolume}
+              onChangeVoiceTriggers={handleChangeVoiceTriggers}
               onSpeakTest={(txt) => speakCallout(txt, true)}
             />
           )}

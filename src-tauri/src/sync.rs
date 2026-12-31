@@ -23,6 +23,9 @@ const EDSM_BODIES_URL: &str = "https://www.edsm.net/api-system-v1/bodies";
 const EDSM_STATIONS_URL: &str = "https://www.edsm.net/api-system-v1/stations";
 const INARA_API_URL: &str = "https://inara.cz/inapi/v1/";
 const SPANSH_ROUTE_URL: &str = "https://spansh.co.uk/api/route";
+const SPANSH_RICHES_URL: &str = "https://spansh.co.uk/api/riches/route";
+const SPANSH_EXOBIO_URL: &str = "https://spansh.co.uk/api/exobiology/route";
+const SPANSH_CARRIER_URL: &str = "https://spansh.co.uk/api/fleetcarrier/route";
 const SPANSH_RESULTS_BASE: &str = "https://spansh.co.uk/api/results/";
 const EDDATA_HEALTH_URL: &str = "https://api.eddata.app/v2/health";
 
@@ -936,6 +939,264 @@ pub fn plan_spansh_neutron_route(
     }
 
     Err("Spansh route calculation timed out. Try a shorter distance or retry.".to_string())
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpanshValueBody {
+    pub name: String,
+    pub subtype: String,
+    pub distance_ls: f64,
+    pub estimated_value: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpanshValueStop {
+    pub system: String,
+    pub jumps: i64,
+    pub bodies: Vec<SpanshValueBody>,
+    pub total_value: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpanshValueRouteResult {
+    pub mode: String,
+    pub from_system: String,
+    pub to_system: String,
+    pub total_value: i64,
+    pub stops: Vec<SpanshValueStop>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpanshCarrierHop {
+    pub system: String,
+    pub distance_ly: f64,
+    pub distance_to_destination: f64,
+    pub fuel_used: i64,
+    pub is_icy_ring: bool,
+    pub restock_tritium: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct SpanshCarrierRouteResult {
+    pub from_system: String,
+    pub to_system: String,
+    pub total_jumps: usize,
+    pub total_fuel_used: i64,
+    pub hops: Vec<SpanshCarrierHop>,
+}
+
+fn poll_spansh_job(client: &Client, job_id: &str) -> Result<Value, String> {
+    if job_id.is_empty()
+        || job_id.len() > 80
+        || !job_id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-')
+    {
+        return Err("Received invalid Spansh job ID.".to_string());
+    }
+    let poll_url = format!("{SPANSH_RESULTS_BASE}{job_id}");
+    for _ in 0..20 {
+        let poll_resp: Value = client
+            .get(&poll_url)
+            .send()
+            .map_err(|e| format!("Spansh poll failed: {e}"))?
+            .json()
+            .map_err(|e| format!("Invalid Spansh poll JSON: {e}"))?;
+        if let Some(err) = poll_resp.get("error").and_then(|v| v.as_str()) {
+            return Err(format!("Spansh error: {err}"));
+        }
+        if poll_resp.get("status").and_then(|v| v.as_str()) == Some("ok") {
+            return poll_resp
+                .get("result")
+                .cloned()
+                .ok_or_else(|| "Spansh returned empty result.".to_string());
+        }
+        std::thread::sleep(Duration::from_millis(900));
+    }
+    Err("Spansh calculation timed out. Try a smaller radius or retry.".to_string())
+}
+
+pub fn plan_spansh_value_route(
+    mode: &str,
+    from_system: &str,
+    to_system: &str,
+    jump_range: f64,
+    radius_ly: f64,
+    max_results: i64,
+    min_value: i64,
+) -> Result<SpanshValueRouteResult, String> {
+    let from = from_system.trim();
+    let to = to_system.trim();
+    if from.is_empty() || from.len() > 128 {
+        return Err("Origin system must be 1..128 characters.".to_string());
+    }
+    let base = match mode {
+        "exobiology" => SPANSH_EXOBIO_URL,
+        _ => SPANSH_RICHES_URL,
+    };
+    let client = build_http_client()?;
+    let mut url = Url::parse(base).map_err(|e| e.to_string())?;
+    {
+        let mut q = url.query_pairs_mut();
+        q.append_pair("from", from);
+        if !to.is_empty() {
+            q.append_pair("to", to);
+        }
+        q.append_pair("range", &format!("{:.1}", jump_range.clamp(5.0, 200.0)));
+        q.append_pair("radius", &format!("{:.0}", radius_ly.clamp(10.0, 200.0)));
+        q.append_pair("max_results", &max_results.clamp(5, 100).to_string());
+        q.append_pair("min_value", &min_value.max(100_000).to_string());
+        q.append_pair("max_distance", "10000");
+        q.append_pair("loop", if to.is_empty() { "1" } else { "0" });
+    }
+
+    let start: Value = client
+        .get(url)
+        .send()
+        .map_err(|e| format!("Spansh request failed: {e}"))?
+        .json()
+        .map_err(|e| format!("Invalid Spansh response: {e}"))?;
+    if let Some(err) = start.get("error").and_then(|v| v.as_str()) {
+        return Err(format!("Spansh error: {err}"));
+    }
+    let job_id = start
+        .get("job")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "Spansh did not return a job ID.".to_string())?;
+
+    let result = poll_spansh_job(&client, job_id)?;
+    let arr = result
+        .as_array()
+        .or_else(|| result.get("systems").and_then(|v| v.as_array()))
+        .cloned()
+        .unwrap_or_default();
+
+    let mut stops = Vec::new();
+    let mut grand_total = 0i64;
+    for item in arr {
+        let sys = item.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let jumps = item.get("jumps").and_then(|v| v.as_i64()).unwrap_or(1);
+        let mut bodies = Vec::new();
+        let mut stop_val = 0i64;
+        if let Some(b_arr) = item.get("bodies").and_then(|v| v.as_array()) {
+            for b in b_arr {
+                let bname = b.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+                let subtype = b
+                    .get("subtype")
+                    .or_else(|| b.get("landmarks").and_then(|l| l.as_array()).and_then(|a| a.first()).and_then(|x| x.get("subtype")))
+                    .and_then(|v| v.as_str())
+                    .unwrap_or(if mode == "exobiology" { "Exobiology" } else { "High-Value Body" })
+                    .to_string();
+                let dist = b.get("distance_to_arrival").and_then(|v| v.as_f64()).unwrap_or(0.0);
+                let val = b
+                    .get("estimated_mapping_value")
+                    .or_else(|| b.get("value"))
+                    .and_then(|v| v.as_i64())
+                    .unwrap_or(0);
+                stop_val += val;
+                bodies.push(SpanshValueBody {
+                    name: bname,
+                    subtype,
+                    distance_ls: dist,
+                    estimated_value: val,
+                });
+            }
+        }
+        grand_total += stop_val;
+        if !sys.is_empty() {
+            stops.push(SpanshValueStop {
+                system: sys,
+                jumps,
+                bodies,
+                total_value: stop_val,
+            });
+        }
+    }
+
+    Ok(SpanshValueRouteResult {
+        mode: mode.to_string(),
+        from_system: from.to_string(),
+        to_system: if to.is_empty() { from.to_string() } else { to.to_string() },
+        total_value: grand_total,
+        stops,
+    })
+}
+
+pub fn plan_spansh_carrier_route(
+    from_system: &str,
+    to_system: &str,
+    capacity_used: i64,
+    tritium_in_tank: i64,
+) -> Result<SpanshCarrierRouteResult, String> {
+    let from = from_system.trim();
+    let to = to_system.trim();
+    if from.is_empty() || to.is_empty() {
+        return Err("Both origin and destination systems are required.".to_string());
+    }
+    let client = build_http_client()?;
+    let mut url = Url::parse(SPANSH_CARRIER_URL).map_err(|e| e.to_string())?;
+    url.query_pairs_mut()
+        .append_pair("source", from)
+        .append_pair("destinations", to)
+        .append_pair("capacity_used", &capacity_used.clamp(0, 25_000).to_string())
+        .append_pair("fuel_loaded", &tritium_in_tank.clamp(50, 1000).to_string())
+        .append_pair("calculate_starting_fuel", "1");
+
+    let start: Value = client
+        .get(url)
+        .send()
+        .map_err(|e| format!("Spansh Carrier request failed: {e}"))?
+        .json()
+        .map_err(|e| format!("Invalid Spansh Carrier response: {e}"))?;
+    if let Some(err) = start.get("error").and_then(|v| v.as_str()) {
+        return Err(format!("Spansh error: {err}"));
+    }
+    let job_id = start
+        .get("job")
+        .and_then(|v| v.as_str())
+        .ok_or_else(|| "Spansh did not return a job ID.".to_string())?;
+
+    let result = poll_spansh_job(&client, job_id)?;
+    let jumps_arr = result
+        .get("jumps")
+        .and_then(|v| v.as_array())
+        .cloned()
+        .unwrap_or_default();
+
+    let mut hops = Vec::new();
+    let mut total_fuel = 0i64;
+    for j in jumps_arr {
+        let sys = j.get("name").and_then(|v| v.as_str()).unwrap_or("").to_string();
+        let dist = j.get("distance").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let rem = j.get("distance_to_destination").and_then(|v| v.as_f64()).unwrap_or(0.0);
+        let fuel = j.get("fuel_used").and_then(|v| v.as_i64()).unwrap_or(0);
+        let icy = j.get("has_icy_ring").and_then(|v| v.as_bool()).unwrap_or(false);
+        let restock = j.get("must_restock").and_then(|v| v.as_bool()).unwrap_or(false);
+        total_fuel += fuel;
+        if !sys.is_empty() {
+            hops.push(SpanshCarrierHop {
+                system: sys,
+                distance_ly: dist,
+                distance_to_destination: rem,
+                fuel_used: fuel,
+                is_icy_ring: icy,
+                restock_tritium: restock,
+            });
+        }
+    }
+
+    Ok(SpanshCarrierRouteResult {
+        from_system: from.to_string(),
+        to_system: to.to_string(),
+        total_jumps: hops.len().saturating_sub(1),
+        total_fuel_used: total_fuel,
+        hops,
+    })
 }
 
 #[cfg(test)]

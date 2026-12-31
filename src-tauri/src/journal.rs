@@ -3,6 +3,7 @@ use crate::db::{
     OrganicUpsert, ShipUpsert,
 };
 use crate::exploration::{estimate_body_value, estimate_exobiology_value, organic_stage_to_count};
+use crate::analytics::{extract_analytics_data, AnalyticsBatch};
 use crate::crafting::{extract_mining_data, MiningBatch};
 use crate::galaxy::{extract_visited_system, VisitedSystemUpsert};
 use crate::intel::{extract_bgs_data, BgsBatch};
@@ -302,6 +303,7 @@ pub fn sync_single_journal_file(db: &mut Database, path: &Path) -> Result<usize,
     let mut visited_systems: Vec<VisitedSystemUpsert> = Vec::new();
     let mut mining = MiningBatch::default();
     let mut bgs = BgsBatch::default();
+    let mut analytics_batch = AnalyticsBatch::default();
 
     loop {
         line.clear();
@@ -436,6 +438,16 @@ pub fn sync_single_journal_file(db: &mut Database, path: &Path) -> Result<usize,
             &mut bgs,
         );
 
+        extract_analytics_data(
+            &event_type,
+            &v,
+            &fid_key,
+            &current_name,
+            &current_system,
+            &timestamp,
+            &mut analytics_batch,
+        );
+
         let category = classify_event(&event_type).to_string();
         let summary = summarize_event(&event_type, &v, &current_system, &current_station);
 
@@ -477,6 +489,7 @@ pub fn sync_single_journal_file(db: &mut Database, path: &Path) -> Result<usize,
             &visited_systems,
             &mining,
             &bgs,
+            &analytics_batch,
         )
         .map_err(|e| e.to_string())?;
 

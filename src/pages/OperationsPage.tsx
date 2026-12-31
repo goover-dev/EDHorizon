@@ -28,8 +28,13 @@ import {
   Shield,
   TrendingUp,
 } from "lucide-react";
-import { getOperationsOverview, isTauriRuntime } from "../lib/tauri";
-import { formatCredits, formatTimestamp, type OperationsOverview } from "../types";
+import { getAnalyticsOverview, getOperationsOverview, isTauriRuntime } from "../lib/tauri";
+import {
+  formatCredits,
+  formatTimestamp,
+  type AnalyticsOverview,
+  type OperationsOverview,
+} from "../types";
 
 interface OperationsPageProps {
   commanderId: number | null;
@@ -66,6 +71,7 @@ export function OperationsPage({
   rescanning,
 }: OperationsPageProps) {
   const [ops, setOps] = useState<OperationsOverview>(EMPTY_OPS);
+  const [analytics, setAnalytics] = useState<AnalyticsOverview | null>(null);
   const [missionFilter, setMissionFilter] = useState<string>("Active");
   const [ledgerCategory, setLedgerCategory] = useState<string>("All");
   const [factionSearch, setFactionSearch] = useState("");
@@ -73,8 +79,12 @@ export function OperationsPage({
   const loadOps = useCallback(async () => {
     if (!isTauriRuntime()) return;
     try {
-      const data = await getOperationsOverview(commanderId);
+      const [data, an] = await Promise.all([
+        getOperationsOverview(commanderId),
+        getAnalyticsOverview(commanderId),
+      ]);
       setOps(data);
+      setAnalytics(an);
     } catch (err) {
       notifications.show({
         color: "red",
@@ -275,6 +285,12 @@ export function OperationsPage({
           </Tabs.Tab>
           <Tabs.Tab value="suits" leftSection={<Shield size={15} />}>
             Suits &amp; Weapons ({ops.suitsWeapons.length})
+          </Tabs.Tab>
+          <Tabs.Tab value="combat" leftSection={<Crosshair size={15} />}>
+            Combat Log ({analytics?.totalKills ?? 0})
+          </Tabs.Tab>
+          <Tabs.Tab value="cg" leftSection={<TrendingUp size={15} />}>
+            Community Goals ({analytics?.communityGoals.length ?? 0})
           </Tabs.Tab>
         </Tabs.List>
 
@@ -756,6 +772,120 @@ export function OperationsPage({
                   </Card>
                 );
               })}
+            </SimpleGrid>
+          )}
+        </Tabs.Panel>
+
+        {/* TAB 7: COMBAT LOG */}
+        <Tabs.Panel value="combat">
+          <Stack gap="md">
+            <SimpleGrid cols={{ base: 1, sm: 3 }} spacing="md">
+              <Card className="gv-card" padding="md" radius="md">
+                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Total Kills Logged</Text>
+                <Text size="xl" fw={700} className="gv-mono">{(analytics?.totalKills ?? 0).toLocaleString()}</Text>
+              </Card>
+              <Card className="gv-card" padding="md" radius="md">
+                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Bounties Earned</Text>
+                <Text size="xl" fw={700} className="gv-mono" c="teal">
+                  {formatCredits(analytics?.totalBountiesEarned ?? 0)}
+                </Text>
+              </Card>
+              <Card className="gv-card" padding="md" radius="md">
+                <Text size="xs" c="dimmed" tt="uppercase" fw={600}>Distinct Ship Targets</Text>
+                <Text size="xl" fw={700} className="gv-mono">{analytics?.killsByShip.length ?? 0}</Text>
+              </Card>
+            </SimpleGrid>
+
+            {analytics && analytics.killsByShip.length > 0 && (
+              <Card className="gv-card" padding="md" radius="md">
+                <Title order={5} mb="xs">Top Destroyed Ship Classes</Title>
+                <SimpleGrid cols={{ base: 2, sm: 3, lg: 4 }} spacing="xs">
+                  {analytics.killsByShip.slice(0, 12).map((s) => (
+                    <Card key={s.targetShip} withBorder padding="xs" radius="sm">
+                      <Text size="sm" fw={600} truncate>{s.targetShip}</Text>
+                      <Group justify="space-between" mt={2}>
+                        <Badge size="xs" color="red" variant="light">{s.kills} kills</Badge>
+                        <Text size="xs" c="dimmed" className="gv-mono">{formatCredits(s.totalBounty)}</Text>
+                      </Group>
+                    </Card>
+                  ))}
+                </SimpleGrid>
+              </Card>
+            )}
+
+            <Card className="gv-card" padding="md" radius="md">
+              <Title order={5} mb="xs">Recent Bounty Kills</Title>
+              {!analytics || analytics.recentKills.length === 0 ? (
+                <Text size="sm" c="dimmed">No bounty kills logged yet.</Text>
+              ) : (
+                <ScrollArea.Autosize mah={420}>
+                  <Table striped highlightOnHover withTableBorder>
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th>Time</Table.Th>
+                        <Table.Th>Target Ship</Table.Th>
+                        <Table.Th>Faction</Table.Th>
+                        <Table.Th>System</Table.Th>
+                        <Table.Th ta="right">Bounty</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {analytics.recentKills.map((k) => (
+                        <Table.Tr key={k.id}>
+                          <Table.Td className="gv-mono" style={{ fontSize: 12 }}>{formatTimestamp(k.timestamp)}</Table.Td>
+                          <Table.Td fw={600}>{k.targetShip}</Table.Td>
+                          <Table.Td>{k.victimFaction || "—"}</Table.Td>
+                          <Table.Td className="gv-mono">{k.starSystem || "—"}</Table.Td>
+                          <Table.Td ta="right" className="gv-mono" c="teal">{formatCredits(k.reward)}</Table.Td>
+                        </Table.Tr>
+                      ))}
+                    </Table.Tbody>
+                  </Table>
+                </ScrollArea.Autosize>
+              )}
+            </Card>
+          </Stack>
+        </Tabs.Panel>
+
+        {/* TAB 8: COMMUNITY GOALS */}
+        <Tabs.Panel value="cg">
+          {!analytics || analytics.communityGoals.length === 0 ? (
+            <Card className="gv-card" padding="lg" radius="md">
+              <Text size="sm" c="dimmed">
+                No Community Goals logged yet. Open the Mission Board in Elite Dangerous while a CG is active to populate this tracker.
+              </Text>
+            </Card>
+          ) : (
+            <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="md">
+              {analytics.communityGoals.map((cg) => (
+                <Card key={cg.cgid} className="gv-card" padding="lg" radius="md">
+                  <Group justify="space-between" mb={6}>
+                    <Title order={4}>{cg.title}</Title>
+                    <Badge color={cg.isComplete ? "gray" : "teal"} variant="light">
+                      {cg.isComplete ? "Completed" : cg.tierReached || "Active"}
+                    </Badge>
+                  </Group>
+                  <Text size="xs" c="dimmed" className="gv-mono" mb="sm">
+                    {cg.starSystem} · {cg.stationName}
+                  </Text>
+                  <SimpleGrid cols={3} spacing="xs">
+                    <div>
+                      <Text size="xs" c="dimmed">Your Contribution</Text>
+                      <Text size="md" fw={700} className="gv-mono">{cg.playerContribution.toLocaleString()}</Text>
+                    </div>
+                    <div>
+                      <Text size="xs" c="dimmed">Percentile Band</Text>
+                      <Text size="md" fw={700} className="gv-mono">
+                        {cg.playerPercentileBand > 0 ? `Top ${cg.playerPercentileBand}%` : "—"}
+                      </Text>
+                    </div>
+                    <div>
+                      <Text size="xs" c="dimmed">Contributors</Text>
+                      <Text size="md" fw={700} className="gv-mono">{cg.numContributors.toLocaleString()}</Text>
+                    </div>
+                  </SimpleGrid>
+                </Card>
+              ))}
             </SimpleGrid>
           )}
         </Tabs.Panel>

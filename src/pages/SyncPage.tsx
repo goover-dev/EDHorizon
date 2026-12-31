@@ -11,6 +11,7 @@ import {
   NumberInput,
   PasswordInput,
   ScrollArea,
+  SegmentedControl,
   SimpleGrid,
   Stack,
   Switch,
@@ -45,16 +46,21 @@ import {
   isTauriRuntime,
   lookupEdsmSystem,
   openExternalUrl,
+  planSpanshCarrierRoute,
   planSpanshRoute,
+  planSpanshValueRoute,
   saveSyncConfig,
   syncInaraNow,
   testSyncProvider,
 } from "../lib/tauri";
 import {
+  formatCredits,
   formatTimestamp,
   type CommanderRecord,
   type EdsmSystemInfo,
+  type SpanshCarrierRouteResult,
   type SpanshRouteResult,
+  type SpanshValueRouteResult,
   type SyncConfigView,
   type SyncLogRecord,
 } from "../types";
@@ -101,13 +107,21 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
   const [testingProvider, setTestingProvider] = useState<string | null>(null);
   const [syncingInara, setSyncingInara] = useState(false);
 
-  // Spansh Neutron Router state
+  // Spansh Suite state
+  const [spanshMode, setSpanshMode] = useState<"neutron" | "riches" | "exobiology" | "carrier">("neutron");
   const [fromSystem, setFromSystem] = useState("");
   const [toSystem, setToSystem] = useState("Colonia");
   const [jumpRange, setJumpRange] = useState<number>(60);
   const [efficiency, setEfficiency] = useState<number>(60);
+  const [radiusLy, setRadiusLy] = useState<number>(50);
+  const [maxResults, setMaxResults] = useState<number>(25);
+  const [minValue, setMinValue] = useState<number>(1_000_000);
+  const [carrierCap, setCarrierCap] = useState<number>(2000);
+  const [carrierTritium, setCarrierTritium] = useState<number>(1000);
   const [planningRoute, setPlanningRoute] = useState(false);
   const [routeResult, setRouteResult] = useState<SpanshRouteResult | null>(null);
+  const [valueResult, setValueResult] = useState<SpanshValueRouteResult | null>(null);
+  const [carrierResult, setCarrierResult] = useState<SpanshCarrierRouteResult | null>(null);
 
   // EDSM System Lookup state
   const [lookupQuery, setLookupQuery] = useState("");
@@ -249,29 +263,60 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
 
   const handlePlanRoute = async () => {
     if (!isTauriRuntime()) return;
-    if (!fromSystem.trim() || !toSystem.trim()) {
+    if (!fromSystem.trim() || ((spanshMode === "neutron" || spanshMode === "carrier") && !toSystem.trim())) {
       notifications.show({
         color: "yellow",
         title: "Missing Systems",
-        message: "Please enter both origin and destination star systems.",
+        message: "Please enter the required star system(s).",
       });
       return;
     }
     setPlanningRoute(true);
     try {
-      const route = await planSpanshRoute({
-        fromSystem: fromSystem.trim(),
-        toSystem: toSystem.trim(),
-        jumpRange,
-        efficiency,
-      });
-      setRouteResult(route);
+      if (spanshMode === "neutron") {
+        const route = await planSpanshRoute({
+          fromSystem: fromSystem.trim(),
+          toSystem: toSystem.trim(),
+          jumpRange,
+          efficiency,
+        });
+        setRouteResult(route);
+        notifications.show({
+          color: "green",
+          title: "Neutron Route Calculated",
+          message: `${route.totalJumps} jumps across ${route.totalDistanceLy.toFixed(1)} LY`,
+        });
+      } else if (spanshMode === "riches" || spanshMode === "exobiology") {
+        const res = await planSpanshValueRoute({
+          mode: spanshMode,
+          fromSystem: fromSystem.trim(),
+          toSystem: toSystem.trim(),
+          jumpRange,
+          radiusLy,
+          maxResults,
+          minValue,
+        });
+        setValueResult(res);
+        notifications.show({
+          color: "green",
+          title: spanshMode === "exobiology" ? "Exobiology Route Ready" : "Road to Riches Ready",
+          message: `${res.stops.length} systems · Est. ${formatCredits(res.totalValue)}`,
+        });
+      } else {
+        const res = await planSpanshCarrierRoute({
+          fromSystem: fromSystem.trim(),
+          toSystem: toSystem.trim(),
+          capacityUsed: carrierCap,
+          tritiumInTank: carrierTritium,
+        });
+        setCarrierResult(res);
+        notifications.show({
+          color: "green",
+          title: "Fleet Carrier Route Ready",
+          message: `${res.totalJumps} jumps · ${res.totalFuelUsed.toLocaleString()} t Tritium`,
+        });
+      }
       await loadOverview(logFilter);
-      notifications.show({
-        color: "green",
-        title: "Neutron Route Calculated",
-        message: `${route.totalJumps} jumps across ${route.totalDistanceLy.toFixed(1)} LY`,
-      });
     } catch (err) {
       notifications.show({
         color: "red",
@@ -375,7 +420,7 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
             Providers &amp; Credentials
           </Tabs.Tab>
           <Tabs.Tab value="spansh" leftSection={<Navigation size={15} />}>
-            Spansh Neutron Router
+            Spansh Route Suite
           </Tabs.Tab>
           <Tabs.Tab value="edsm-lookup" leftSection={<Globe size={15} />}>
             EDSM System Lookup
@@ -830,16 +875,16 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
           </Stack>
         </Tabs.Panel>
 
-        {/* TAB 2: SPANSH NEUTRON ROUTER */}
+        {/* TAB 2: FULL SPANSH ROUTE SUITE */}
         <Tabs.Panel value="spansh">
           <Stack gap="md">
             <Card className="gv-card" padding="lg" radius="md">
               <Stack gap="md">
-                <Group justify="space-between">
+                <Group justify="space-between" wrap="wrap">
                   <div>
-                    <Title order={4}>Spansh Neutron Highway Plotter</Title>
+                    <Title order={4}>Spansh Route Suite</Title>
                     <Text size="xs" c="dimmed">
-                      Plot long-range neutron-boosted routes with live Spansh API polling.
+                      Neutron Highway, Road to Riches, Exobiology Mastery &amp; Fleet Carrier Tritium Planner.
                     </Text>
                   </div>
                   {commander?.lastSystem && (
@@ -853,6 +898,17 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
                   )}
                 </Group>
 
+                <SegmentedControl
+                  value={spanshMode}
+                  onChange={(v) => setSpanshMode(v as "neutron" | "riches" | "exobiology" | "carrier")}
+                  data={[
+                    { value: "neutron", label: "Neutron Highway" },
+                    { value: "riches", label: "Road to Riches" },
+                    { value: "exobiology", label: "Exobiology Mastery" },
+                    { value: "carrier", label: "Fleet Carrier" },
+                  ]}
+                />
+
                 <SimpleGrid cols={{ base: 1, sm: 2, lg: 4 }} spacing="sm">
                   <TextInput
                     label="Origin System"
@@ -861,27 +917,77 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
                     onChange={(e) => setFromSystem(e.currentTarget.value)}
                   />
                   <TextInput
-                    label="Destination System"
+                    label={spanshMode === "riches" || spanshMode === "exobiology" ? "Destination (Optional Loop)" : "Destination System"}
                     placeholder="Colonia"
                     value={toSystem}
                     onChange={(e) => setToSystem(e.currentTarget.value)}
                   />
-                  <NumberInput
-                    label="Jump Range (LY)"
-                    min={5}
-                    max={500}
-                    decimalScale={2}
-                    value={jumpRange}
-                    onChange={(v) => setJumpRange(Number(v) || 50)}
-                  />
-                  <NumberInput
-                    label="Efficiency (%)"
-                    min={1}
-                    max={100}
-                    value={efficiency}
-                    onChange={(v) => setEfficiency(Number(v) || 60)}
-                  />
+                  {spanshMode === "carrier" ? (
+                    <>
+                      <NumberInput
+                        label="Used Capacity (t)"
+                        min={0}
+                        max={25000}
+                        value={carrierCap}
+                        onChange={(v) => setCarrierCap(Number(v) || 0)}
+                      />
+                      <NumberInput
+                        label="Tritium in Tank (t)"
+                        min={50}
+                        max={1000}
+                        value={carrierTritium}
+                        onChange={(v) => setCarrierTritium(Number(v) || 1000)}
+                      />
+                    </>
+                  ) : (
+                    <>
+                      <NumberInput
+                        label="Jump Range (LY)"
+                        min={5}
+                        max={500}
+                        decimalScale={2}
+                        value={jumpRange}
+                        onChange={(v) => setJumpRange(Number(v) || 50)}
+                      />
+                      {spanshMode === "neutron" ? (
+                        <NumberInput
+                          label="Efficiency (%)"
+                          min={1}
+                          max={100}
+                          value={efficiency}
+                          onChange={(v) => setEfficiency(Number(v) || 60)}
+                        />
+                      ) : (
+                        <NumberInput
+                          label="Search Radius (LY)"
+                          min={10}
+                          max={200}
+                          value={radiusLy}
+                          onChange={(v) => setRadiusLy(Number(v) || 50)}
+                        />
+                      )}
+                    </>
+                  )}
                 </SimpleGrid>
+
+                {(spanshMode === "riches" || spanshMode === "exobiology") && (
+                  <SimpleGrid cols={{ base: 1, sm: 2 }} spacing="sm">
+                    <NumberInput
+                      label="Max Systems"
+                      min={5}
+                      max={100}
+                      value={maxResults}
+                      onChange={(v) => setMaxResults(Number(v) || 25)}
+                    />
+                    <NumberInput
+                      label="Minimum Body Value (CR)"
+                      min={100000}
+                      step={500000}
+                      value={minValue}
+                      onChange={(v) => setMinValue(Number(v) || 1000000)}
+                    />
+                  </SimpleGrid>
+                )}
 
                 <Group justify="flex-end">
                   <Button
@@ -890,13 +996,19 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
                     disabled={!config.spanshEnabled}
                     onClick={handlePlanRoute}
                   >
-                    Calculate Neutron Route
+                    {spanshMode === "neutron"
+                      ? "Calculate Neutron Route"
+                      : spanshMode === "riches"
+                        ? "Plot Road to Riches"
+                        : spanshMode === "exobiology"
+                          ? "Plot Exobiology Route"
+                          : "Plot Fleet Carrier Route"}
                   </Button>
                 </Group>
               </Stack>
             </Card>
 
-            {routeResult && (
+            {spanshMode === "neutron" && routeResult && (
               <Card className="gv-card" padding="md" radius="md">
                 <Group justify="space-between" mb="sm" wrap="wrap">
                   <Group gap="xs">
@@ -958,6 +1070,118 @@ export function SyncPage({ commander, refreshToken }: SyncPageProps) {
                                   color={copied ? "green" : "gray"}
                                   onClick={copy}
                                 >
+                                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                                </ActionIcon>
+                              )}
+                            </CopyButton>
+                          </Table.Td>
+                        </Table.Tr>
+                      ))}
+                    </Table.Tbody>
+                  </Table>
+                </ScrollArea.Autosize>
+              </Card>
+            )}
+
+            {(spanshMode === "riches" || spanshMode === "exobiology") && valueResult && (
+              <Card className="gv-card" padding="md" radius="md">
+                <Group justify="space-between" mb="sm">
+                  <Title order={5}>
+                    {valueResult.mode === "exobiology" ? "Exobiology Route" : "Road to Riches"} ({valueResult.stops.length} systems)
+                  </Title>
+                  <Badge color="teal" variant="light" className="gv-mono">
+                    Est. Total: {formatCredits(valueResult.totalValue)}
+                  </Badge>
+                </Group>
+                <ScrollArea.Autosize mah={460}>
+                  <Table striped highlightOnHover withTableBorder>
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th>#</Table.Th>
+                        <Table.Th>System</Table.Th>
+                        <Table.Th>Jumps</Table.Th>
+                        <Table.Th>Target Bodies</Table.Th>
+                        <Table.Th ta="right">Est. Value</Table.Th>
+                        <Table.Th>Copy</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {valueResult.stops.map((stop, idx) => (
+                        <Table.Tr key={`${stop.system}-${idx}`}>
+                          <Table.Td className="gv-mono">{idx + 1}</Table.Td>
+                          <Table.Td fw={600} className="gv-mono">{stop.system}</Table.Td>
+                          <Table.Td className="gv-mono">{stop.jumps}</Table.Td>
+                          <Table.Td>
+                            <Stack gap={2}>
+                              {stop.bodies.map((b, bi) => (
+                                <Text key={`${b.name}-${bi}`} size="xs">
+                                  <span className="gv-mono">{b.name}</span> — {b.subtype} ({Math.round(b.distanceLs)} ls)
+                                </Text>
+                              ))}
+                            </Stack>
+                          </Table.Td>
+                          <Table.Td ta="right" className="gv-mono" c="teal">
+                            {formatCredits(stop.totalValue)}
+                          </Table.Td>
+                          <Table.Td>
+                            <CopyButton value={stop.system}>
+                              {({ copied, copy }) => (
+                                <ActionIcon size="sm" variant="subtle" color={copied ? "green" : "gray"} onClick={copy}>
+                                  {copied ? <Check size={14} /> : <Copy size={14} />}
+                                </ActionIcon>
+                              )}
+                            </CopyButton>
+                          </Table.Td>
+                        </Table.Tr>
+                      ))}
+                    </Table.Tbody>
+                  </Table>
+                </ScrollArea.Autosize>
+              </Card>
+            )}
+
+            {spanshMode === "carrier" && carrierResult && (
+              <Card className="gv-card" padding="md" radius="md">
+                <Group justify="space-between" mb="sm">
+                  <Title order={5}>
+                    {carrierResult.fromSystem} → {carrierResult.toSystem}
+                  </Title>
+                  <Group gap="xs">
+                    <Badge color="violet" variant="light">{carrierResult.totalJumps} Carrier Jumps</Badge>
+                    <Badge color="orange" variant="light">{carrierResult.totalFuelUsed.toLocaleString()} t Tritium</Badge>
+                  </Group>
+                </Group>
+                <ScrollArea.Autosize mah={460}>
+                  <Table striped highlightOnHover withTableBorder>
+                    <Table.Thead>
+                      <Table.Tr>
+                        <Table.Th>#</Table.Th>
+                        <Table.Th>System</Table.Th>
+                        <Table.Th>Jump (LY)</Table.Th>
+                        <Table.Th>Remaining (LY)</Table.Th>
+                        <Table.Th>Tritium (t)</Table.Th>
+                        <Table.Th>Notes</Table.Th>
+                        <Table.Th>Copy</Table.Th>
+                      </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
+                      {carrierResult.hops.map((hop, idx) => (
+                        <Table.Tr key={`${hop.system}-${idx}`}>
+                          <Table.Td className="gv-mono">{idx + 1}</Table.Td>
+                          <Table.Td fw={600} className="gv-mono">{hop.system}</Table.Td>
+                          <Table.Td className="gv-mono">{hop.distanceLy.toFixed(1)}</Table.Td>
+                          <Table.Td className="gv-mono">{hop.distanceToDestination.toFixed(1)}</Table.Td>
+                          <Table.Td className="gv-mono">{hop.fuelUsed}</Table.Td>
+                          <Table.Td>
+                            <Group gap={4}>
+                              {hop.isIcyRing && <Badge size="xs" color="cyan" variant="light">Icy Ring</Badge>}
+                              {hop.restockTritium && <Badge size="xs" color="orange" variant="filled">Refuel Tritium</Badge>}
+                            </Group>
+                          </Table.Td>
+                          <Table.Td>
+                            <CopyButton value={hop.system}>
+                              {({ copied, copy }) => (
+                                <ActionIcon size="sm" variant="subtle" color={copied ? "green" : "gray"} onClick={copy}>
                                   {copied ? <Check size={14} /> : <Copy size={14} />}
                                 </ActionIcon>
                               )}

@@ -1,3 +1,4 @@
+use crate::analytics::AnalyticsOverview;
 use crate::crafting::CraftingOverview;
 use crate::db::{
     CategoryCount, CommanderRecord, DashboardStats, Database, EventQuery, EventQueryResult,
@@ -17,10 +18,11 @@ use crate::intel::{
 };
 use crate::operations::OperationsOverview;
 use crate::sync::{
-    lookup_edsm_system, now_iso, plan_spansh_neutron_route, set_provider_secret,
-    sync_inara_commander_state, test_eddata_connection, test_eddn_connection, test_edsm_connection,
-    test_inara_connection, EdsmSystemInfo, SpanshRouteResult, SyncActionResult, SyncConfig,
-    SyncConfigView,
+    lookup_edsm_system, now_iso, plan_spansh_carrier_route, plan_spansh_neutron_route,
+    plan_spansh_value_route, set_provider_secret, sync_inara_commander_state,
+    test_eddata_connection, test_eddn_connection, test_edsm_connection, test_inara_connection,
+    EdsmSystemInfo, SpanshCarrierRouteResult, SpanshRouteResult, SpanshValueRouteResult,
+    SyncActionResult, SyncConfig, SyncConfigView,
 };
 use crate::tools::{
     export_commander_data, get_web_companion_status, parse_elite_bindings, set_hud_click_through,
@@ -667,6 +669,86 @@ pub fn plan_spansh_route_cmd(
                     err,
                     &now_iso(),
                 );
+            }
+        }
+    }
+    res
+}
+
+#[tauri::command]
+pub fn get_analytics_overview_cmd(
+    state: State<'_, AppState>,
+    commander_id: Option<i64>,
+) -> Result<AnalyticsOverview, String> {
+    let db = state.db.lock().map_err(|e| e.to_string())?;
+    db.get_analytics_overview(commander_id)
+        .map_err(|e| e.to_string())
+}
+
+#[tauri::command]
+pub fn plan_spansh_value_route_cmd(
+    state: State<'_, AppState>,
+    mode: String,
+    from_system: String,
+    to_system: String,
+    jump_range: f64,
+    radius_ly: f64,
+    max_results: i64,
+    min_value: i64,
+) -> Result<SpanshValueRouteResult, String> {
+    let res = plan_spansh_value_route(
+        &mode,
+        &from_system,
+        &to_system,
+        jump_range,
+        radius_ly,
+        max_results,
+        min_value,
+    );
+    if let Ok(db) = state.db.lock() {
+        let label = if mode == "exobiology" {
+            "ExobiologyRoute"
+        } else {
+            "RoadToRiches"
+        };
+        match &res {
+            Ok(r) => {
+                let msg = format!(
+                    "{} stops ({} CR est.) from {}",
+                    r.stops.len(),
+                    r.total_value,
+                    r.from_system
+                );
+                let _ = db.add_sync_log("spansh", "inbound", label, "ok", &msg, &now_iso());
+            }
+            Err(err) => {
+                let _ = db.add_sync_log("spansh", "inbound", label, "error", err, &now_iso());
+            }
+        }
+    }
+    res
+}
+
+#[tauri::command]
+pub fn plan_spansh_carrier_route_cmd(
+    state: State<'_, AppState>,
+    from_system: String,
+    to_system: String,
+    capacity_used: i64,
+    tritium_in_tank: i64,
+) -> Result<SpanshCarrierRouteResult, String> {
+    let res = plan_spansh_carrier_route(&from_system, &to_system, capacity_used, tritium_in_tank);
+    if let Ok(db) = state.db.lock() {
+        match &res {
+            Ok(r) => {
+                let msg = format!(
+                    "{} → {} ({} carrier jumps, {} t Tritium)",
+                    r.from_system, r.to_system, r.total_jumps, r.total_fuel_used
+                );
+                let _ = db.add_sync_log("spansh", "inbound", "CarrierRoute", "ok", &msg, &now_iso());
+            }
+            Err(err) => {
+                let _ = db.add_sync_log("spansh", "inbound", "CarrierRoute", "error", err, &now_iso());
             }
         }
     }

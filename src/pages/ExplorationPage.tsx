@@ -36,6 +36,7 @@ import {
   Wallet,
 } from "lucide-react";
 import { getExplorationOverview, isTauriRuntime } from "../lib/tauri";
+import { SystemMap2D } from "../components/SystemMap2D";
 import {
   formatCredits,
   formatTimestamp,
@@ -330,9 +331,12 @@ export function ExplorationPage({
         </Card>
       </SimpleGrid>
 
-      {/* Tabs: System Bodies vs Exobiology Tracker */}
+      {/* Tabs: System Bodies vs 2D System Map vs Exobiology Tracker */}
       <Tabs defaultValue="bodies" keepMounted={false}>
         <Tabs.List mb="md">
+          <Tabs.Tab value="map2d" leftSection={<Compass size={15} />}>
+            2D System Map
+          </Tabs.Tab>
           <Tabs.Tab value="bodies" leftSection={<Globe size={15} />}>
             System Bodies ({overview.bodies.length})
           </Tabs.Tab>
@@ -340,6 +344,10 @@ export function ExplorationPage({
             Exobiology Log ({overview.organics.length})
           </Tabs.Tab>
         </Tabs.List>
+
+        <Tabs.Panel value="map2d">
+          <SystemMap2D starSystem={overview.starSystem} bodies={overview.bodies} />
+        </Tabs.Panel>
 
         <Tabs.Panel value="bodies">
           <Card className="gv-card" padding="md" radius="md">

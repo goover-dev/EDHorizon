@@ -64,6 +64,7 @@ interface SettingsPageProps {
   geminiModel: string;
   voiceRate: number;
   voiceVolume: number;
+  voiceTriggers: { jump: boolean; docking: boolean; exploration: boolean; warning: boolean };
   onChangeCockpitTheme: (cfg: CockpitThemeConfig) => void;
   onChangeUiScale: (scale: number) => void;
   onChangeJournalDir: (dir: string) => void;
@@ -76,6 +77,7 @@ interface SettingsPageProps {
   onChangeGeminiModel: (v: string) => void;
   onChangeVoiceRate: (v: number) => void;
   onChangeVoiceVolume: (v: number) => void;
+  onChangeVoiceTriggers: (t: { jump: boolean; docking: boolean; exploration: boolean; warning: boolean }) => void;
   onSpeakTest: (text: string) => void;
 }
 
@@ -94,6 +96,7 @@ export function SettingsPage({
   geminiModel,
   voiceRate,
   voiceVolume,
+  voiceTriggers,
   onChangeCockpitTheme,
   onChangeUiScale,
   onChangeJournalDir,
@@ -106,6 +109,7 @@ export function SettingsPage({
   onChangeGeminiModel,
   onChangeVoiceRate,
   onChangeVoiceVolume,
+  onChangeVoiceTriggers,
   onSpeakTest,
 }: SettingsPageProps) {
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
@@ -723,6 +727,45 @@ export function SettingsPage({
                     onChange={onChangeVoiceVolume}
                   />
                 </div>
+
+                <Divider />
+                <Text size="xs" fw={700} tt="uppercase" c="dimmed">
+                  Proactive Live Event Callouts
+                </Text>
+                <SimpleGrid cols={2} spacing="xs">
+                  <Switch
+                    size="xs"
+                    label="FSD Jump Arrivals"
+                    checked={voiceTriggers.jump}
+                    onChange={(e) =>
+                      onChangeVoiceTriggers({ ...voiceTriggers, jump: e.currentTarget.checked })
+                    }
+                  />
+                  <Switch
+                    size="xs"
+                    label="Station Docking"
+                    checked={voiceTriggers.docking}
+                    onChange={(e) =>
+                      onChangeVoiceTriggers({ ...voiceTriggers, docking: e.currentTarget.checked })
+                    }
+                  />
+                  <Switch
+                    size="xs"
+                    label="High-Value Body Scans"
+                    checked={voiceTriggers.exploration}
+                    onChange={(e) =>
+                      onChangeVoiceTriggers({ ...voiceTriggers, exploration: e.currentTarget.checked })
+                    }
+                  />
+                  <Switch
+                    size="xs"
+                    label="Fuel / Heat / Interdiction"
+                    checked={voiceTriggers.warning}
+                    onChange={(e) =>
+                      onChangeVoiceTriggers({ ...voiceTriggers, warning: e.currentTarget.checked })
+                    }
+                  />
+                </SimpleGrid>
 
                 <Group justify="flex-end">
                   <Button

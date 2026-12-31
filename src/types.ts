@@ -650,6 +650,106 @@ export interface DiscordRpcStatus {
   lastStatus: string;
 }
 
+export interface DailyActivityPoint {
+  date: string;
+  jumps: number;
+  scans: number;
+  income: number;
+  expense: number;
+}
+
+export interface CategoryIncomePoint {
+  category: string;
+  total: number;
+}
+
+export interface CombatKillRecord {
+  id: number;
+  timestamp: string;
+  starSystem: string;
+  targetShip: string;
+  victimFaction: string;
+  reward: number;
+}
+
+export interface CombatShipSummary {
+  targetShip: string;
+  kills: number;
+  totalBounty: number;
+}
+
+export interface CommunityGoalRecord {
+  cgid: number;
+  title: string;
+  starSystem: string;
+  stationName: string;
+  expiry: string;
+  isComplete: boolean;
+  currentTotal: number;
+  playerContribution: number;
+  numContributors: number;
+  topRankSize: number;
+  playerPercentileBand: number;
+  tierReached: string;
+  updatedAt: string;
+}
+
+export interface AnalyticsOverview {
+  statisticsJson: string;
+  statisticsUpdatedAt: string;
+  dailyActivity: DailyActivityPoint[];
+  incomeByCategory: CategoryIncomePoint[];
+  recentKills: CombatKillRecord[];
+  killsByShip: CombatShipSummary[];
+  totalBountiesEarned: number;
+  totalKills: number;
+  communityGoals: CommunityGoalRecord[];
+}
+
+export interface SpanshValueBody {
+  name: string;
+  subtype: string;
+  distanceLs: number;
+  estimatedValue: number;
+}
+
+export interface SpanshValueStop {
+  system: string;
+  jumps: number;
+  bodies: SpanshValueBody[];
+  totalValue: number;
+}
+
+export interface SpanshValueRouteResult {
+  mode: string;
+  fromSystem: string;
+  toSystem: string;
+  totalValue: number;
+  stops: SpanshValueStop[];
+}
+
+export interface SpanshCarrierHop {
+  system: string;
+  distanceLy: number;
+  distanceToDestination: number;
+  fuelUsed: number;
+  isIcyRing: boolean;
+  restockTritium: boolean;
+}
+
+export interface SpanshCarrierRouteResult {
+  fromSystem: string;
+  toSystem: string;
+  totalJumps: number;
+  totalFuelUsed: number;
+  hops: SpanshCarrierHop[];
+}
+
+export interface VoiceAlertEvent {
+  category: "jump" | "docking" | "exploration" | "warning";
+  text: string;
+}
+
 export type NavSection =
   | "cockpit"
   | "history"
@@ -658,6 +758,7 @@ export type NavSection =
   | "fleet"
   | "crafting"
   | "operations"
+  | "stats"
   | "intel"
   | "integrations"
   | "tools"

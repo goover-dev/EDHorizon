@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen, type UnlistenFn } from "@tauri-apps/api/event";
 import { open } from "@tauri-apps/plugin-dialog";
 import type {
+  AnalyticsOverview,
   BgsOverview,
   BindingsOverview,
   BootstrapState,
@@ -18,13 +19,16 @@ import type {
   NavRouteData,
   OperationsOverview,
   RouteScoutHop,
+  SpanshCarrierRouteResult,
   SpanshRouteResult,
+  SpanshValueRouteResult,
   SyncActionResult,
   SyncConfigView,
   SyncOverview,
   SyncReport,
   TradeLoopItem,
   UpdateCheckResult,
+  VoiceAlertEvent,
   WebCompanionStatus,
 } from "../types";
 
@@ -294,6 +298,35 @@ export async function planSpanshRoute(params: {
   return invoke<SpanshRouteResult>("plan_spansh_route_cmd", params);
 }
 
+export async function planSpanshValueRoute(params: {
+  mode: "riches" | "exobiology";
+  fromSystem: string;
+  toSystem: string;
+  jumpRange: number;
+  radiusLy: number;
+  maxResults: number;
+  minValue: number;
+}): Promise<SpanshValueRouteResult> {
+  return invoke<SpanshValueRouteResult>("plan_spansh_value_route_cmd", params);
+}
+
+export async function planSpanshCarrierRoute(params: {
+  fromSystem: string;
+  toSystem: string;
+  capacityUsed: number;
+  tritiumInTank: number;
+}): Promise<SpanshCarrierRouteResult> {
+  return invoke<SpanshCarrierRouteResult>("plan_spansh_carrier_route_cmd", params);
+}
+
+export async function getAnalyticsOverview(
+  commanderId?: number | null
+): Promise<AnalyticsOverview> {
+  return invoke<AnalyticsOverview>("get_analytics_overview_cmd", {
+    commanderId: commanderId ?? null,
+  });
+}
+
 export async function clearSyncLogs(): Promise<void> {
   return invoke<void>("clear_sync_logs_cmd");
 }
@@ -331,6 +364,7 @@ export async function subscribeLiveUpdates(handlers: {
   onStatus?: (status: LiveStatus) => void;
   onRoute?: (route: NavRouteData) => void;
   onJournal?: (addedCount: number) => void;
+  onVoiceAlert?: (alert: VoiceAlertEvent) => void;
 }): Promise<() => void> {
   if (!isTauriRuntime()) return () => {};
   const unlisteners: UnlistenFn[] = [];
@@ -348,6 +382,13 @@ export async function subscribeLiveUpdates(handlers: {
   if (handlers.onJournal) {
     unlisteners.push(
       await listen<number>("elitestarlog:journal-update", (e) => handlers.onJournal?.(e.payload))
+    );
+  }
+  if (handlers.onVoiceAlert) {
+    unlisteners.push(
+      await listen<VoiceAlertEvent>("elitestarlog:voice-alert", (e) =>
+        handlers.onVoiceAlert?.(e.payload)
+      )
     );
   }
 
